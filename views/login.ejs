@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="<%= lang %>" dir="<%= lang === 'ar' ? 'rtl' : 'ltr' %>">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090909" />
+    <link rel="icon" type="image/png" href="/public/images/Three%20Knights.png" />
+    <link rel="apple-touch-icon" href="/public/images/Three%20Knights.png" />
+    <title><%= t.admin %> | <%= t.site_name %></title>
+    <link rel="stylesheet" href="/public/css/style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <main class="login-container">
+      <section class="panel login-panel">
+        <a href="/" class="logo login-logo">
+          <img src="/public/images/Three%20Knights.png" alt="<%= t.site_name %>" class="brand-logo-img lg" />
+          <span class="logo-text"><%= t.site_name %><span class="logo-dot">.</span></span>
+        </a>
+        <p class="muted"><%= t.admin_access %></p>
+
+        <% if (error) { %>
+          <div class="error" role="alert"><%= error %></div>
+        <% } %>
+
+        <a class="button discord-button" href="/auth/discord">
+          <%= t.login_discord %>
+        </a>
+
+        <a class="muted-link" href="/">← <%= t.back_to_website %></a>
+      </section>
+    </main>
+  </body>
+</html>

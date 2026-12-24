@@ -1,0 +1,12 @@
+<%- include("partials/header", { title }) %>
+
+<section class="error-page">
+  <div class="container">
+    <h1>404</h1>
+    <h2><%= typeof heading !== 'undefined' ? heading : t.page_not_found %></h2>
+    <p><%= typeof message !== 'undefined' ? message : t.page_not_found_desc %></p>
+    <a href="/" class="btn-primary"><%= t.return_home %> ↗</a>
+  </div>
+</section>
+
+<%- include("partials/footer") %>

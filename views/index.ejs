@@ -1,0 +1,112 @@
+<%- include("partials/header", { title }) %>
+
+<section class="hero">
+  <div class="container hero-container">
+    <div class="hero-text">
+      <span class="eyebrow">DISCOVER THE COLLECTION</span>
+
+      <h1>
+        Discover Products
+        <span>Beyond Ordinary.</span>
+      </h1>
+
+      <p>
+        Explore a curated selection of modern products
+        designed to inspire your everyday lifestyle.
+      </p>
+
+      <div class="hero-buttons">
+        <a href="/products" class="btn-primary">
+          <%= t.products %> ↗
+        </a>
+
+        <a href="#featured" class="btn-secondary">
+          Discover More
+        </a>
+      </div>
+    </div>
+
+    <div class="hero-image hero-brand-frame">
+      <img
+        src="/public/images/Three%20Knights.png"
+        alt="<%= t.site_name %>"
+      />
+    </div>
+  </div>
+</section>
+
+<section class="featured" id="featured">
+  <div class="container">
+    <div class="section-title">
+      <div>
+        <span class="eyebrow">HANDPICKED FOR YOU</span>
+        <h2>Featured Products</h2>
+      </div>
+
+      <a href="/products" class="view-all">
+        <%= t.view_all %> ↗
+      </a>
+    </div>
+
+    <% if (!products.length) { %>
+      <div class="empty-state">
+        <h2><%= t.no_products %></h2>
+      </div>
+    <% } else { %>
+      <div class="products-grid">
+        <% products.forEach(product => { %>
+          <article class="product-card">
+            <a href="/products/<%= product.id %>" class="product-image">
+              <% if (product.images && product.images.length) { %>
+                <img src="<%= product.images[0] %>" alt="<%= product.title %>" />
+              <% } else { %>
+                <div class="image-placeholder"><%= t.site_name %></div>
+              <% } %>
+
+              <% if (product.tag) { %>
+                <span class="product-tag"><%= product.tag %></span>
+              <% } %>
+
+              <% if (product.discountActive) { %>
+                <span class="discount-badge card-discount">-<%= product.discount %>%</span>
+              <% } %>
+            </a>
+
+            <div class="product-info">
+              <% if (product.category) { %>
+                <span class="category"><%= product.category %></span>
+              <% } %>
+
+              <h3>
+                <a href="/products/<%= product.id %>">
+                  <%= product.title %>
+                </a>
+              </h3>
+
+              <div class="price-row">
+                <span class="price">$<%= product.finalPrice.toFixed(2) %></span>
+                <% if (product.discountActive) { %>
+                  <span class="old-price">$<%= product.price.toFixed(2) %></span>
+                <% } %>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="container">
+    <span class="eyebrow">YOUR NEXT DISCOVERY</span>
+
+    <h2>Find Something <span>Extraordinary.</span></h2>
+
+    <a href="/products" class="btn-primary">
+      <%= t.explore_collection %> ↗
+    </a>
+  </div>
+</section>
+
+<%- include("partials/footer") %>

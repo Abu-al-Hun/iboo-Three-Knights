@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f131a" />
+    <link rel="icon" type="image/png" href="/public/images/Three%20Knights.png" />
+    <link rel="apple-touch-icon" href="/public/images/Three%20Knights.png" />
+    <title>API Documentation | Three Knights</title>
+    <link rel="stylesheet" href="/public/css/api-docs.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="docs-layout">
+      <aside class="docs-sidebar">
+        <div class="docs-brand">
+          <div class="docs-brand-icon">
+            <img src="/public/images/Three%20Knights.png" alt="Three Knights" />
+          </div>
+          <div>
+            <strong>Three Knights API</strong>
+            <span>Developer Reference · v1</span>
+          </div>
+        </div>
+
+        <nav class="toc-group">
+          <span class="toc-label">Getting Started</span>
+          <a class="toc-link" href="#overview">Overview</a>
+          <a class="toc-link" href="#auth">API Keys &amp; Authentication</a>
+          <a class="toc-link" href="#permissions">Permissions / Scopes</a>
+          <a class="toc-link" href="#schema">Product Schema</a>
+          <a class="toc-link" href="#errors">Status Codes &amp; Errors</a>
+        </nav>
+
+        <nav class="toc-group">
+          <span class="toc-label">Endpoints</span>
+          <a class="toc-link" href="#list-products">
+            <span>List Products</span>
+            <span class="method sm get">GET</span>
+          </a>
+          <a class="toc-link" href="#get-product">
+            <span>Get Product</span>
+            <span class="method sm get">GET</span>
+          </a>
+          <a class="toc-link" href="#create-product">
+            <span>Create Product</span>
+            <span class="method sm post">POST</span>
+          </a>
+          <a class="toc-link" href="#update-product">
+            <span>Update Product</span>
+            <span class="method sm put">PUT</span>
+          </a>
+          <a class="toc-link" href="#delete-product">
+            <span>Delete Product</span>
+            <span class="method sm delete">DEL</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="docs-main">
+        <section class="hero" id="overview">
+          <div class="hero-top">
+            <span class="version-badge">REST API · v1 · JSON</span>
+            <a href="/" class="back-btn">← Back to Storefront</a>
+          </div>
+          <h1>Three Knights API Documentation</h1>
+          <p>
+            Complete reference for API keys, permission scopes, request formats, and JSON response
+            schemas for reading and managing products programmatically from bots, scripts, or external apps.
+          </p>
+
+          <div class="base-url-box">
+            <code id="baseUrlValue" data-base-url>http://localhost:3000/api/v1</code>
+            <button type="button" class="copy-btn" data-copy-target="baseUrlValue">Copy URL</button>
+          </div>
+        </section>
+
+        <!-- Authentication -->
+        <section class="doc-section" id="auth">
+          <h2>API Keys &amp; Authentication</h2>
+          <div class="card accent-top">
+            <div class="card-body">
+              <p>
+                Read endpoints (<code class="inline">GET</code>) are public and do not require an API key.
+                Write endpoints (<code class="inline">POST</code>, <code class="inline">PUT</code>,
+                <code class="inline">DELETE</code>) require a valid API key sent in the
+                <code class="inline">Authorization</code> header using the <strong>Bearer</strong> scheme,
+                with the matching permission scope enabled.
+              </p>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Property</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Key Format</td>
+                      <td>Always starts with <code class="inline">tk_</code> followed by 64 random hex characters.</td>
+                    </tr>
+                    <tr>
+                      <td>Where to Create</td>
+                      <td>Admin Panel → <strong>API Keys</strong> → select permissions → <strong>Create API Key</strong>.</td>
+                    </tr>
+                    <tr>
+                      <td>Storage &amp; Security</td>
+                      <td>Shown only once upon creation and stored hashed with <code class="inline">SHA-256</code>.</td>
+                    </tr>
+                    <tr>
+                      <td>Revocation</td>
+                      <td>Revoking a key in the Admin Panel immediately invalidates all future requests using it.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="code-panel">
+                <div class="code-bar">
+                  <span class="code-label">HTTP Header</span>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre>Authorization: Bearer tk_YOUR_API_KEY_HERE
+Content-Type: application/json</pre>
+              </div>
+
+              <div class="note-box">
+                <strong>Security notice:</strong> Never expose your API key in client-side browser code
+                or public repositories. Only use it from trusted backend services, bots, or CLI scripts.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Permissions -->
+        <section class="doc-section" id="permissions">
+          <h2>Permissions / Scopes</h2>
+          <div class="card">
+            <div class="card-body">
+              <p>
+                Every API key is assigned one or more granular permission scopes when created.
+                Requests to protected endpoints return <code class="inline">403 Forbidden</code> if the
+                key does not include the required scope.
+              </p>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Scope</th>
+                      <th>Allows</th>
+                      <th>Endpoint(s)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code class="inline">products:read</code></td>
+                      <td>Read product catalog data (assigned for read access policies).</td>
+                      <td><code class="inline">GET /api/v1/products</code>, <code class="inline">GET /api/v1/products/:id</code></td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">products:create</code></td>
+                      <td>Create new products in the catalog.</td>
+                      <td><code class="inline">POST /api/v1/products</code></td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">products:update</code></td>
+                      <td>Modify existing product details, prices, discounts, and images.</td>
+                      <td><code class="inline">PUT /api/v1/products/:id</code></td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">products:delete</code></td>
+                      <td>Permanently delete products and their uploaded images.</td>
+                      <td><code class="inline">DELETE /api/v1/products/:id</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Product Schema -->
+        <section class="doc-section" id="schema">
+          <h2>Product Schema</h2>
+          <div class="card">
+            <div class="card-body">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Type</th>
+                      <th>Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code class="inline">id</code></td>
+                      <td><code class="inline">string</code></td>
+                      <td>Unique product identifier (UUID for newly created items).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">title</code></td>
+                      <td><code class="inline">string</code></td>
+                      <td>Product title (required, 1–150 characters).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">description</code></td>
+                      <td><code class="inline">string</code></td>
+                      <td>Product description (optional, max 4000 characters).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">category</code></td>
+                      <td><code class="inline">string</code></td>
+                      <td>Category name (optional, max 60 characters).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">tag</code></td>
+                      <td><code class="inline">string</code></td>
+                      <td>Short badge label such as <code class="inline">NEW</code> or <code class="inline">BESTSELLER</code> (optional, max 30 characters).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">price</code></td>
+                      <td><code class="inline">number</code></td>
+                      <td>Base price (required, <code class="inline">&gt;= 0</code>).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">discount</code></td>
+                      <td><code class="inline">number</code></td>
+                      <td>Discount percentage between <code class="inline">0</code> and <code class="inline">100</code>.</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">discountEndsAt</code></td>
+                      <td><code class="inline">string | null</code></td>
+                      <td>Optional ISO-8601 expiration timestamp for the discount. <code class="inline">null</code> means no expiry.</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">discountActive</code></td>
+                      <td><code class="inline">boolean</code></td>
+                      <td>Computed by the server. <code class="inline">true</code> when <code class="inline">discount &gt; 0</code> and not expired.</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">discountExpired</code></td>
+                      <td><code class="inline">boolean</code></td>
+                      <td>Computed by the server. <code class="inline">true</code> when <code class="inline">discountEndsAt</code> is in the past.</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">finalPrice</code></td>
+                      <td><code class="inline">number</code></td>
+                      <td>Computed price after active discount. Reverts to <code class="inline">price</code> automatically once expired.</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">images</code></td>
+                      <td><code class="inline">string[]</code></td>
+                      <td>Array of valid image URLs (<code class="inline">http(s)://</code> or <code class="inline">/uploads/...</code>).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">createdAt</code></td>
+                      <td><code class="inline">string (ISO)</code></td>
+                      <td>Timestamp indicating when the product was created.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENDPOINT 1: LIST -->
+        <section class="doc-section" id="list-products">
+          <h2>Endpoints</h2>
+
+          <div class="card">
+            <div class="endpoint-header">
+              <div class="endpoint-title">
+                <span class="method get">GET</span>
+                <span class="endpoint-path">/api/v1/products</span>
+              </div>
+              <span class="auth-pill public">Public · No Key Required</span>
+            </div>
+            <div class="card-body">
+              <p>Returns an array of all products currently available in the store.</p>
+
+              <span class="sub-heading">Example Request</span>
+              <div class="code-panel" data-code-group>
+                <div class="code-bar">
+                  <div class="code-tabs">
+                    <button type="button" class="code-tab active" data-lang="curl">cURL</button>
+                    <button type="button" class="code-tab" data-lang="js">JavaScript</button>
+                    <button type="button" class="code-tab" data-lang="py">Python</button>
+                  </div>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre data-lang="curl">curl -X GET "http://localhost:3000/api/v1/products"</pre>
+                <pre data-lang="js" hidden>const res = await fetch("http://localhost:3000/api/v1/products");
+const products = await res.json();
+console.log(products);</pre>
+                <pre data-lang="py" hidden>import requests
+
+res = requests.get("http://localhost:3000/api/v1/products")
+print(res.json())</pre>
+              </div>
+
+              <span class="sub-heading">Example Response (200 OK)</span>
+              <div class="code-panel">
+                <div class="code-bar">
+                  <span class="code-label">JSON Response</span>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre>[
+  {
+    "id": "1",
+    "title": "Premium Headphones",
+    "description": "Premium headphones with exceptional sound quality and modern design.",
+    "category": "Technology",
+    "tag": "BESTSELLER",
+    "price": 129,
+    "discount": 0,
+    "discountEndsAt": null,
+    "discountActive": false,
+    "discountExpired": false,
+    "finalPrice": 129,
+    "images": [
+      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900"
+    ],
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  }
+]</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENDPOINT 2: GET BY ID -->
+        <section class="doc-section" id="get-product">
+          <div class="card">
+            <div class="endpoint-header">
+              <div class="endpoint-title">
+                <span class="method get">GET</span>
+                <span class="endpoint-path">/api/v1/products/:id</span>
+              </div>
+              <span class="auth-pill public">Public · No Key Required</span>
+            </div>
+            <div class="card-body">
+              <p>Returns a single product object matching the specified <code class="inline">:id</code>.</p>
+
+              <span class="sub-heading">Example Request</span>
+              <div class="code-panel" data-code-group>
+                <div class="code-bar">
+                  <div class="code-tabs">
+                    <button type="button" class="code-tab active" data-lang="curl">cURL</button>
+                    <button type="button" class="code-tab" data-lang="js">JavaScript</button>
+                    <button type="button" class="code-tab" data-lang="py">Python</button>
+                  </div>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre data-lang="curl">curl -X GET "http://localhost:3000/api/v1/products/1"</pre>
+                <pre data-lang="js" hidden>const res = await fetch("http://localhost:3000/api/v1/products/1");
+const product = await res.json();
+console.log(product);</pre>
+                <pre data-lang="py" hidden>import requests
+
+res = requests.get("http://localhost:3000/api/v1/products/1")
+print(res.json())</pre>
+              </div>
+
+              <span class="sub-heading">Example Response (200 OK)</span>
+              <div class="code-panel">
+                <div class="code-bar">
+                  <span class="code-label">JSON Response</span>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre>{
+  "id": "1",
+  "title": "Premium Headphones",
+  "description": "Premium headphones with exceptional sound quality and modern design.",
+  "category": "Technology",
+  "tag": "BESTSELLER",
+  "price": 129,
+  "discount": 0,
+  "discountEndsAt": null,
+  "discountActive": false,
+  "discountExpired": false,
+  "finalPrice": 129,
+  "images": [
+    "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900"
+  ],
+  "createdAt": "2026-01-01T00:00:00.000Z"
+}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENDPOINT 3: CREATE -->
+        <section class="doc-section" id="create-product">
+          <div class="card">
+            <div class="endpoint-header">
+              <div class="endpoint-title">
+                <span class="method post">POST</span>
+                <span class="endpoint-path">/api/v1/products</span>
+              </div>
+              <span class="auth-pill protected">Protected · Scope: products:create</span>
+            </div>
+            <div class="card-body">
+              <p>Creates a new product and prepends it to the catalog. <code class="inline">finalPrice</code> is calculated automatically.</p>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Type</th>
+                      <th>Required</th>
+                      <th>Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code class="inline">title</code></td>
+                      <td><code class="inline">string</code></td>
+                      <td><span class="req-yes">Required</span></td>
+                      <td>Product title (1–150 characters). Also accepts <code class="inline">name</code> as fallback.</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">price</code></td>
+                      <td><code class="inline">number</code></td>
+                      <td><span class="req-yes">Required</span></td>
+                      <td>Base price (<code class="inline">&gt;= 0</code>).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">discount</code></td>
+                      <td><code class="inline">number</code></td>
+                      <td><span class="req-no">Optional</span></td>
+                      <td>Discount percentage (<code class="inline">0–100</code>). Defaults to <code class="inline">0</code>.</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">discountEndsAt</code></td>
+                      <td><code class="inline">string | null</code></td>
+                      <td><span class="req-no">Optional</span></td>
+                      <td>Optional ISO-8601 end date/time for the discount. Leave empty or <code class="inline">null</code> for no expiration.</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">description</code></td>
+                      <td><code class="inline">string</code></td>
+                      <td><span class="req-no">Optional</span></td>
+                      <td>Product description (max 4000 characters).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">category</code></td>
+                      <td><code class="inline">string</code></td>
+                      <td><span class="req-no">Optional</span></td>
+                      <td>Category label (max 60 characters).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">tag</code></td>
+                      <td><code class="inline">string</code></td>
+                      <td><span class="req-no">Optional</span></td>
+                      <td>Short tag badge (max 30 characters).</td>
+                    </tr>
+                    <tr>
+                      <td><code class="inline">images</code></td>
+                      <td><code class="inline">string[]</code></td>
+                      <td><span class="req-no">Optional</span></td>
+                      <td>Array of valid <code class="inline">http(s)://</code> or <code class="inline">/uploads/...</code> image URLs.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <span class="sub-heading">Example Request</span>
+              <div class="code-panel" data-code-group>
+                <div class="code-bar">
+                  <div class="code-tabs">
+                    <button type="button" class="code-tab active" data-lang="curl">cURL</button>
+                    <button type="button" class="code-tab" data-lang="js">JavaScript</button>
+                    <button type="button" class="code-tab" data-lang="py">Python</button>
+                  </div>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre data-lang="curl">curl -X POST "http://localhost:3000/api/v1/products" \
+  -H "Authorization: Bearer tk_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Wireless Keyboard",
+    "category": "Technology",
+    "tag": "NEW",
+    "description": "Compact mechanical keyboard with RGB backlight.",
+    "price": 100,
+    "discount": 20,
+    "discountEndsAt": "2027-01-31T23:59:00.000Z",
+    "images": ["https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=900"]
+  }'</pre>
+                <pre data-lang="js" hidden>const res = await fetch("http://localhost:3000/api/v1/products", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer tk_YOUR_API_KEY",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    title: "Wireless Keyboard",
+    category: "Technology",
+    tag: "NEW",
+    description: "Compact mechanical keyboard with RGB backlight.",
+    price: 100,
+    discount: 20,
+    discountEndsAt: "2027-01-31T23:59:00.000Z",
+    images: ["https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=900"],
+  }),
+});
+const created = await res.json();
+console.log(created);</pre>
+                <pre data-lang="py" hidden>import requests
+
+res = requests.post(
+    "http://localhost:3000/api/v1/products",
+    headers={"Authorization": "Bearer tk_YOUR_API_KEY"},
+    json={
+        "title": "Wireless Keyboard",
+        "category": "Technology",
+        "tag": "NEW",
+        "description": "Compact mechanical keyboard with RGB backlight.",
+        "price": 100,
+        "discount": 20,
+        "discountEndsAt": "2027-01-31T23:59:00.000Z",
+        "images": ["https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=900"],
+    },
+)
+print(res.status_code, res.json())</pre>
+              </div>
+
+              <span class="sub-heading">Example Response (201 Created)</span>
+              <div class="code-panel">
+                <div class="code-bar">
+                  <span class="code-label">JSON Response</span>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre>{
+  "id": "e4f8c2a1-9b7d-4e3a-8c5f-1a2b3c4d5e6f",
+  "title": "Wireless Keyboard",
+  "description": "Compact mechanical keyboard with RGB backlight.",
+  "category": "Technology",
+  "tag": "NEW",
+  "price": 100,
+  "discount": 20,
+  "discountEndsAt": "2027-01-31T23:59:00.000Z",
+  "discountActive": true,
+  "discountExpired": false,
+  "finalPrice": 80,
+  "images": [
+    "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=900"
+  ],
+  "createdAt": "2026-12-24T19:30:00.000Z"
+}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENDPOINT 4: UPDATE -->
+        <section class="doc-section" id="update-product">
+          <div class="card">
+            <div class="endpoint-header">
+              <div class="endpoint-title">
+                <span class="method put">PUT</span>
+                <span class="endpoint-path">/api/v1/products/:id</span>
+              </div>
+              <span class="auth-pill protected">Protected · Scope: products:update</span>
+            </div>
+            <div class="card-body">
+              <p>Updates an existing product partially or fully. Omitted fields keep their previous values. Send <code class="inline">"discountEndsAt": null</code> to remove an existing expiry timestamp.</p>
+
+              <span class="sub-heading">Example Request</span>
+              <div class="code-panel" data-code-group>
+                <div class="code-bar">
+                  <div class="code-tabs">
+                    <button type="button" class="code-tab active" data-lang="curl">cURL</button>
+                    <button type="button" class="code-tab" data-lang="js">JavaScript</button>
+                    <button type="button" class="code-tab" data-lang="py">Python</button>
+                  </div>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre data-lang="curl">curl -X PUT "http://localhost:3000/api/v1/products/1" \
+  -H "Authorization: Bearer tk_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "price": 149, "discount": 15, "discountEndsAt": "2027-02-15T20:00:00.000Z" }'</pre>
+                <pre data-lang="js" hidden>const res = await fetch("http://localhost:3000/api/v1/products/1", {
+  method: "PUT",
+  headers: {
+    "Authorization": "Bearer tk_YOUR_API_KEY",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    price: 149,
+    discount: 15,
+    discountEndsAt: "2027-02-15T20:00:00.000Z",
+  }),
+});
+const updated = await res.json();
+console.log(updated);</pre>
+                <pre data-lang="py" hidden>import requests
+
+res = requests.put(
+    "http://localhost:3000/api/v1/products/1",
+    headers={"Authorization": "Bearer tk_YOUR_API_KEY"},
+    json={
+        "price": 149,
+        "discount": 15,
+        "discountEndsAt": "2027-02-15T20:00:00.000Z",
+    },
+)
+print(res.json())</pre>
+              </div>
+
+              <span class="sub-heading">Example Response (200 OK)</span>
+              <div class="code-panel">
+                <div class="code-bar">
+                  <span class="code-label">JSON Response</span>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre>{
+  "id": "1",
+  "title": "Premium Headphones",
+  "description": "Premium headphones with exceptional sound quality and modern design.",
+  "category": "Technology",
+  "tag": "BESTSELLER",
+  "price": 149,
+  "discount": 15,
+  "discountEndsAt": "2027-02-15T20:00:00.000Z",
+  "discountActive": true,
+  "discountExpired": false,
+  "finalPrice": 126.65,
+  "images": [
+    "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900"
+  ],
+  "createdAt": "2026-01-01T00:00:00.000Z"
+}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENDPOINT 5: DELETE -->
+        <section class="doc-section" id="delete-product">
+          <div class="card">
+            <div class="endpoint-header">
+              <div class="endpoint-title">
+                <span class="method delete">DELETE</span>
+                <span class="endpoint-path">/api/v1/products/:id</span>
+              </div>
+              <span class="auth-pill protected">Protected · Scope: products:delete</span>
+            </div>
+            <div class="card-body">
+              <p>Permanently deletes a product and removes any locally uploaded images under <code class="inline">/uploads</code>.</p>
+
+              <span class="sub-heading">Example Request</span>
+              <div class="code-panel" data-code-group>
+                <div class="code-bar">
+                  <div class="code-tabs">
+                    <button type="button" class="code-tab active" data-lang="curl">cURL</button>
+                    <button type="button" class="code-tab" data-lang="js">JavaScript</button>
+                    <button type="button" class="code-tab" data-lang="py">Python</button>
+                  </div>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre data-lang="curl">curl -X DELETE "http://localhost:3000/api/v1/products/1" \
+  -H "Authorization: Bearer tk_YOUR_API_KEY"</pre>
+                <pre data-lang="js" hidden>const res = await fetch("http://localhost:3000/api/v1/products/1", {
+  method: "DELETE",
+  headers: {
+    "Authorization": "Bearer tk_YOUR_API_KEY",
+  },
+});
+console.log(await res.json());</pre>
+                <pre data-lang="py" hidden>import requests
+
+res = requests.delete(
+    "http://localhost:3000/api/v1/products/1",
+    headers={"Authorization": "Bearer tk_YOUR_API_KEY"},
+)
+print(res.json())</pre>
+              </div>
+
+              <span class="sub-heading">Example Response (200 OK)</span>
+              <div class="code-panel">
+                <div class="code-bar">
+                  <span class="code-label">JSON Response</span>
+                  <button type="button" class="copy-btn">Copy</button>
+                </div>
+                <pre>{
+  "success": true
+}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Errors -->
+        <section class="doc-section" id="errors">
+          <h2>Status Codes &amp; Errors</h2>
+          <div class="card">
+            <div class="card-body">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Meaning</th>
+                      <th>Example Response</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="status-pill status-200">200 / 201</span></td>
+                      <td>Request succeeded (resource created = 201).</td>
+                      <td><code class="inline">{ "success": true }</code></td>
+                    </tr>
+                    <tr>
+                      <td><span class="status-pill status-400">400</span></td>
+                      <td>Validation error or malformed JSON payload.</td>
+                      <td><code class="inline">{ "error": "Invalid discount expiration date/time." }</code></td>
+                    </tr>
+                    <tr>
+                      <td><span class="status-pill status-401">401</span></td>
+                      <td>Missing <code class="inline">Authorization: Bearer</code> API key header.</td>
+                      <td><code class="inline">{ "error": "API key required" }</code></td>
+                    </tr>
+                    <tr>
+                      <td><span class="status-pill status-403">403</span></td>
+                      <td>Invalid/revoked API key, or missing required permission scope.</td>
+                      <td><code class="inline">{ "error": "Insufficient permissions. Required scope: products:delete" }</code></td>
+                    </tr>
+                    <tr>
+                      <td><span class="status-pill status-404">404</span></td>
+                      <td>Product or endpoint does not exist.</td>
+                      <td><code class="inline">{ "error": "Product not found" }</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="info-box">
+                All error responses under <code class="inline">/api/v1/*</code> always return JSON containing
+                an <code class="inline">error</code> field for consistent client-side handling.
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/public/js/api-docs.js"></script>
+  </body>
+</html>

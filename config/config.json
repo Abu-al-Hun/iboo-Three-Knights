@@ -1,0 +1,12 @@
+{
+  "port": 3000,
+  "siteUrl": "http://localhost:3000",
+  "defaultLanguage": "en",
+  "adminDiscordIds": ["1111249680660181012"],
+  "discord": {
+    "clientId": "",
+    "clientSecret": "",
+    "callbackUrl": "http://localhost:3000/auth/discord/callback",
+    "botToken": ""
+  }
+}
