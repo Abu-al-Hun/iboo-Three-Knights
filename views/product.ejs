@@ -1,0 +1,62 @@
+<%- include("partials/header", { title }) %>
+
+<section class="product-details-section">
+  <div class="container">
+    <a href="/products" class="back-link">← <%= t.products %></a>
+
+    <div class="product-details">
+      <div class="details-images">
+        <% if (product.images && product.images.length) { %>
+          <div class="details-image">
+            <img src="<%= product.images[0] %>" alt="<%= product.title %>" />
+          </div>
+
+          <% if (product.images.length > 1) { %>
+            <div class="details-gallery">
+              <% product.images.slice(1).forEach(image => { %>
+                <img src="<%= image %>" alt="<%= product.title %>" />
+              <% }) %>
+            </div>
+          <% } %>
+        <% } else { %>
+          <div class="details-image image-placeholder"><%= t.site_name %></div>
+        <% } %>
+      </div>
+
+      <div class="details-info">
+        <div class="details-meta">
+          <span class="eyebrow"><%= product.category || 'THREE KNIGHTS COLLECTION' %></span>
+          <% if (product.tag) { %>
+            <span class="inline-tag"><%= product.tag %></span>
+          <% } %>
+        </div>
+
+        <h1><%= product.title %></h1>
+
+        <div class="price-row large-price">
+          <strong class="details-price">$<%= product.finalPrice.toFixed(2) %></strong>
+
+          <% if (product.discountActive) { %>
+            <span class="old-price">$<%= product.price.toFixed(2) %></span>
+            <span class="discount-badge">-<%= product.discount %>%</span>
+          <% } %>
+        </div>
+
+        <% if (product.discountActive && product.discountEndsAt) { %>
+          <p class="discount-timer">
+            <%= t.discount_until %>: <%= new Date(product.discountEndsAt).toLocaleString(lang) %>
+          </p>
+        <% } %>
+
+        <div class="divider"></div>
+
+        <h3><%= t.description %></h3>
+        <p><%= product.description || '—' %></p>
+
+        <a href="/products" class="btn-secondary">← <%= t.view_all %></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include("partials/footer") %>

@@ -1,0 +1,140 @@
+<%- include("partials/header", { title }) %>
+
+<%
+  const fallbackLabels = {
+    pilot: t.svc_pilot,
+    farming: t.svc_farming,
+    dailies: t.svc_dailies,
+    events: t.svc_events,
+    bosses: t.svc_bosses,
+    accounts: t.svc_accounts,
+  };
+  const serviceLabels = { ...fallbackLabels, ...(typeof serviceLabelMap !== 'undefined' ? serviceLabelMap : {}) };
+  const statusLabels = {
+    active: t.status_active,
+    expiring_soon: t.status_expiring_soon,
+    expired: t.status_expired,
+    paused: t.status_paused,
+  };
+  const statusClass =
+    subscriber.status === 'active'
+      ? 'sub-status-active'
+      : subscriber.status === 'expiring_soon'
+        ? 'sub-status-warning'
+        : subscriber.status === 'paused'
+          ? 'sub-status-paused'
+          : 'sub-status-expired';
+%>
+
+<section class="subscriber-section">
+  <div class="container subscriber-container">
+    <a href="/" class="back-link">← <%= t.home %></a>
+
+    <article class="sub-card">
+      <div class="sub-header">
+        <div class="sub-profile">
+          <img
+            src="<%= subscriber.avatar %>"
+            alt="<%= subscriber.displayName %>"
+            class="sub-avatar"
+          />
+          <div class="sub-identity">
+            <h1><%= subscriber.displayName %></h1>
+            <% if (subscriber.username && subscriber.username !== subscriber.displayName) { %>
+              <p class="sub-username">@<%= subscriber.username %></p>
+            <% } %>
+            <span class="sub-discord-id">ID: <%= subscriber.discordId %></span>
+          </div>
+        </div>
+
+        <span class="sub-status-badge <%= statusClass %>">
+          <%= statusLabels[subscriber.status] || subscriber.status %>
+        </span>
+      </div>
+
+      <div class="sub-grid">
+        <div class="sub-panel">
+          <h3><%= t.subscription_details %></h3>
+
+          <div class="sub-dates">
+            <div class="sub-date-item">
+              <span><%= t.start_date %></span>
+              <strong><%= new Date(subscriber.startedAt).toLocaleString(lang) %></strong>
+            </div>
+            <div class="sub-date-item">
+              <span><%= t.end_date %></span>
+              <strong><%= new Date(subscriber.expiresAt).toLocaleString(lang) %></strong>
+            </div>
+          </div>
+
+          <div class="sub-progress-wrap">
+            <div class="sub-progress-head">
+              <span><%= t.days_left %></span>
+              <strong>
+                <% if (subscriber.status === 'expired') { %>
+                  <%= t.status_expired %>
+                <% } else if (subscriber.status === 'paused') { %>
+                  <%= t.status_paused %>
+                <% } else { %>
+                  <%= subscriber.daysRemaining %> <%= t.days_label %> · <%= subscriber.hoursRemaining %> <%= t.hours_label %>
+                <% } %>
+              </strong>
+            </div>
+            <div class="sub-progress-track">
+              <div
+                class="sub-progress-fill <%= statusClass %>"
+                style="width: <%= subscriber.progressPercent %>%"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-panel">
+          <h3><%= t.financial_summary %></h3>
+
+          <div class="sub-finance-grid">
+            <div class="sub-finance-box">
+              <span><%= t.total_price %></span>
+              <strong><%= subscriber.totalPrice.toFixed(2) %> <%= subscriber.currency %></strong>
+            </div>
+            <div class="sub-finance-box paid">
+              <span><%= t.paid_amount %></span>
+              <strong><%= subscriber.paidAmount.toFixed(2) %> <%= subscriber.currency %></strong>
+            </div>
+            <div class="sub-finance-box <%= subscriber.debt > 0 ? 'debt' : 'paid' %>">
+              <span><%= t.debt_amount %></span>
+              <strong>
+                <% if (subscriber.debt > 0) { %>
+                  <%= subscriber.debt.toFixed(2) %> <%= subscriber.currency %>
+                <% } else { %>
+                  <%= t.paid_full %>
+                <% } %>
+              </strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-panel sub-services-panel">
+        <h3><%= t.services %></h3>
+        <div class="sub-services-list">
+          <% (subscriber.services || []).forEach(svc => { %>
+            <span class="sub-service-pill"><%= serviceLabels[svc] || svc %></span>
+          <% }) %>
+          <% (subscriber.customServices || []).forEach(customSvc => { %>
+            <span class="sub-service-pill custom"><%= customSvc %></span>
+          <% }) %>
+        </div>
+      </div>
+
+      <% if (subscriber.notes) { %>
+        <div class="sub-panel sub-notes-panel">
+          <h3><%= t.notes %></h3>
+          <p><%= subscriber.notes %></p>
+        </div>
+      <% } %>
+    </article>
+  </div>
+</section>
+
+<%- include("partials/footer") %>

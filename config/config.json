@@ -1,0 +1,13 @@
+{
+  "port": 3005,
+  "siteUrl": "http://localhost:3005",
+  "defaultLanguage": "en",
+  "adminDiscordIds": ["adminDiscordIds"],
+  "SESSION_SECRET": "",
+  "discord": {
+    "clientId": "clientId",
+    "clientSecret": "clientSecret",
+    "callbackUrl": "http://localhost:3005/auth/discord/callback",
+    "botToken": "botToken"
+  }
+}

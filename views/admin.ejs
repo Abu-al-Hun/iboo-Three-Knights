@@ -1,0 +1,2000 @@
+<%
+  const can = (perm) => currentAdmin && (currentAdmin.role === 'owner' || (currentAdmin.permissions || []).includes(perm));
+  const roleLabels = {
+    owner: t.role_owner,
+    manager: t.role_manager,
+    support: t.role_support,
+    editor: t.role_editor,
+    custom: t.role_custom,
+  };
+  const roleBadgeClass = {
+    owner: 'red',
+    manager: 'purple',
+    support: 'blue',
+    editor: 'green',
+    custom: 'amber',
+  };
+  const adminPermLabels = {
+    overview: t.aperm_overview,
+    products: t.aperm_products,
+    subscribers: t.aperm_subscribers,
+    api_keys: t.aperm_api_keys,
+    admins: t.aperm_admins,
+    settings: t.aperm_settings,
+  };
+  const serviceLabels = {
+    pilot: t.svc_pilot,
+    farming: t.svc_farming,
+    dailies: t.svc_dailies,
+    events: t.svc_events,
+    bosses: t.svc_bosses,
+    accounts: t.svc_accounts,
+    ...(typeof serviceLabelMap !== 'undefined' ? serviceLabelMap : {}),
+  };
+  const statusLabels = {
+    active: t.status_active,
+    expiring_soon: t.status_expiring_soon,
+    expired: t.status_expired,
+    paused: t.status_paused,
+  };
+  const statusBadgeClass = {
+    active: 'green',
+    expiring_soon: 'amber',
+    expired: 'red',
+    paused: 'gray',
+  };
+%>
+<!DOCTYPE html>
+<html lang="<%= lang %>" dir="<%= lang === 'ar' ? 'rtl' : 'ltr' %>">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f131a" />
+    <link rel="icon" type="image/png" href="/public/images/Three%20Knights.png" />
+    <link rel="apple-touch-icon" href="/public/images/Three%20Knights.png" />
+    <title><%= title %></title>
+    <link rel="stylesheet" href="/public/css/admin.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    data-initial-section="<%= typeof activeSection !== 'undefined' ? activeSection : 'overview' %>"
+    data-role-presets="<%= JSON.stringify(adminRolePresets) %>"
+  >
+    <div class="ptero-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+      <!-- Sidebar (Hidden by default) -->
+      <aside class="ptero-sidebar" id="sidebar">
+        <div class="ptero-brand">
+          <a href="/admin" class="ptero-brand-icon">
+            <img src="/public/images/Three%20Knights.png" alt="<%= t.site_name %>" />
+          </a>
+          <div class="ptero-brand-text">
+            <strong><%= t.site_name %></strong>
+            <span>Admin Panel</span>
+          </div>
+          <button type="button" class="sidebar-close-btn" id="sidebarClose" aria-label="<%= t.close %>">×</button>
+        </div>
+
+        <nav class="ptero-sidebar-nav">
+          <% if (can('overview')) { %>
+            <div class="nav-group">
+              <span class="nav-group-label"><%= t.overview %></span>
+              <button
+                type="button"
+                class="side-link"
+                data-nav-target="overview"
+                data-label="<%= t.overview %>"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                <span><%= t.dashboard %></span>
+              </button>
+            </div>
+          <% } %>
+
+          <% if (can('products') || can('subscribers')) { %>
+            <div class="nav-group">
+              <span class="nav-group-label"><%= t.catalog %></span>
+              <% if (can('products')) { %>
+                <button
+                  type="button"
+                  class="side-link"
+                  data-nav-target="products"
+                  data-label="<%= t.products %>"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                  </svg>
+                  <span><%= t.products %></span>
+                  <span class="side-badge"><%= stats.totalProducts %></span>
+                </button>
+              <% } %>
+
+              <% if (can('subscribers')) { %>
+                <button
+                  type="button"
+                  class="side-link"
+                  data-nav-target="add-subscriber"
+                  data-label="<%= t.add_subscribers_page %>"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="8.5" cy="7" r="4"></circle>
+                    <line x1="20" y1="8" x2="20" y2="14"></line>
+                    <line x1="23" y1="11" x2="17" y2="11"></line>
+                  </svg>
+                  <span><%= t.add_subscribers_page %></span>
+                </button>
+
+                <button
+                  type="button"
+                  class="side-link"
+                  data-nav-target="subscriptions"
+                  data-label="<%= t.subscriptions_tracker %>"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <polyline points="16 11 18 13 22 9"></polyline>
+                  </svg>
+                  <span><%= t.subscriptions_tracker %></span>
+                  <span class="side-badge"><%= stats.totalSubscribers %></span>
+                </button>
+              <% } %>
+            </div>
+          <% } %>
+
+          <% if (can('admins') || can('api_keys')) { %>
+            <div class="nav-group">
+              <span class="nav-group-label"><%= t.management %></span>
+              <% if (can('admins')) { %>
+                <button
+                  type="button"
+                  class="side-link"
+                  data-nav-target="admins"
+                  data-label="<%= t.admin_users %>"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                  </svg>
+                  <span><%= t.admin_users %></span>
+                  <span class="side-badge"><%= stats.totalAdmins %></span>
+                </button>
+              <% } %>
+
+              <% if (can('api_keys')) { %>
+                <button
+                  type="button"
+                  class="side-link"
+                  data-nav-target="api-keys"
+                  data-label="<%= t.api_keys %>"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                  </svg>
+                  <span><%= t.api_keys %></span>
+                  <span class="side-badge"><%= stats.totalKeys %></span>
+                </button>
+              <% } %>
+            </div>
+          <% } %>
+
+          <div class="nav-group">
+            <span class="nav-group-label"><%= t.system %></span>
+            <% if (can('settings')) { %>
+              <button
+                type="button"
+                class="side-link"
+                data-nav-target="settings"
+                data-label="<%= t.settings %>"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span><%= t.settings %></span>
+              </button>
+            <% } %>
+
+            <a class="side-link" href="/api-docs" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+              <span><%= t.api_docs %></span>
+            </a>
+
+            <a class="side-link" href="/" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+              <span><%= t.view_site %></span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="ptero-sidebar-footer">
+          <div class="user-avatar">
+            <% if (user.avatar) { %>
+              <img
+                src="https://cdn.discordapp.com/avatars/<%= user.id %>/<%= user.avatar %>.png?size=64"
+                alt="<%= user.username %>"
+              />
+            <% } else { %>
+              <%= (user.username || 'A').charAt(0).toUpperCase() %>
+            <% } %>
+          </div>
+          <div class="user-meta">
+            <strong><%= user.username %></strong>
+            <span>● <%= roleLabels[currentAdmin.role] || currentAdmin.role %></span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Column -->
+      <div class="ptero-main">
+        <header class="ptero-topbar">
+          <div class="topbar-left">
+            <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="<%= t.toggle_sidebar %>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div class="breadcrumb">
+              <span><%= t.admin %></span>
+              <span>/</span>
+              <strong id="breadcrumbCurrent"><%= t.overview %></strong>
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            <span class="badge <%= roleBadgeClass[currentAdmin.role] || 'gray' %>">
+              <%= roleLabels[currentAdmin.role] || currentAdmin.role %>
+            </span>
+
+            <div class="lang-switcher" aria-label="<%= t.language %>">
+              <% languages.forEach(code => { %>
+                <a
+                  href="/language/<%= code %>?redirect=<%= encodeURIComponent('/admin') %>"
+                  class="lang-link <%= code === lang ? 'active' : '' %>"
+                ><%= code.toUpperCase() %></a>
+              <% }) %>
+            </div>
+
+            <form
+              action="/auth/logout"
+              method="POST"
+              data-confirm="<%= t.confirm_logout %>"
+              data-confirm-title="<%= t.logout %>"
+              data-confirm-variant="warning"
+              data-confirm-label="<%= t.logout %>"
+            >
+              <button class="btn btn-ghost btn-sm" type="submit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                <span><%= t.logout %></span>
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <main class="ptero-content">
+          <% if (typeof error !== 'undefined' && error) { %>
+            <div class="ptero-alert error" role="alert">
+              <span><%= error %></span>
+              <button type="button" class="toast-close" aria-label="<%= t.close %>">×</button>
+            </div>
+          <% } %>
+
+          <% if (typeof notice !== 'undefined' && notice) { %>
+            <div class="ptero-alert success" role="status" data-autohide>
+              <span><%= notice %></span>
+              <button type="button" class="toast-close" aria-label="<%= t.close %>">×</button>
+            </div>
+          <% } %>
+
+          <!-- SECTION: OVERVIEW -->
+          <% if (can('overview')) { %>
+            <section class="admin-section" data-section="overview">
+              <div class="page-header">
+                <div>
+                  <h1><%= t.dashboard %></h1>
+                  <p><%= t.site_name %> · <span class="mono"><%= siteUrl %></span></p>
+                </div>
+                <% if (can('subscribers')) { %>
+                  <button type="button" class="btn btn-primary" data-nav-target="add-subscriber">
+                    + <%= t.add_subscribers_page %>
+                  </button>
+                <% } %>
+              </div>
+
+              <div class="stats-grid">
+                <div class="stat-card">
+                  <div>
+                    <div class="stat-label"><%= t.total_products %></div>
+                    <div class="stat-value"><%= stats.totalProducts %></div>
+                  </div>
+                  <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="stat-card green">
+                  <div>
+                    <div class="stat-label"><%= t.active_subscribers %></div>
+                    <div class="stat-value"><%= stats.activeSubscribers %></div>
+                  </div>
+                  <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="stat-card cyan">
+                  <div>
+                    <div class="stat-label"><%= t.total_debt %></div>
+                    <div class="stat-value"><%= stats.totalDebt.toFixed(2) %></div>
+                  </div>
+                  <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="12" y1="1" x2="12" y2="23"></line>
+                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="stat-card amber">
+                  <div>
+                    <div class="stat-label"><%= t.active_discounts %></div>
+                    <div class="stat-value"><%= stats.activeDiscounts %></div>
+                  </div>
+                  <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="19" y1="5" x2="5" y2="19"></line>
+                      <circle cx="6.5" cy="6.5" r="2.5"></circle>
+                      <circle cx="17.5" cy="17.5" r="2.5"></circle>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="box-grid">
+                <div class="ptero-box">
+                  <div class="box-header">
+                    <h2><%= t.recent_products %></h2>
+                    <% if (can('products')) { %>
+                      <button type="button" class="btn btn-ghost btn-sm" data-nav-target="products">
+                        <%= t.view_all %>
+                      </button>
+                    <% } %>
+                  </div>
+                  <div class="box-body flush">
+                    <div class="table-wrap">
+                      <table class="ptero-table">
+                        <thead>
+                          <tr>
+                            <th><%= t.title %></th>
+                            <th><%= t.category %></th>
+                            <th><%= t.price %></th>
+                            <th><%= t.discount %></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <% if (!products.length) { %>
+                            <tr><td colspan="4" class="empty-cell"><%= t.no_products %></td></tr>
+                          <% } %>
+                          <% products.slice(0, 6).forEach(product => { %>
+                            <tr>
+                              <td>
+                                <div class="table-product">
+                                  <% if (product.images && product.images.length) { %>
+                                    <img class="table-thumb" src="<%= product.images[0] %>" alt="<%= product.title %>" />
+                                  <% } else { %>
+                                    <div class="table-thumb">TK</div>
+                                  <% } %>
+                                  <div>
+                                    <strong><%= product.title %></strong>
+                                    <small class="mono"><%= product.id.slice(0, 8) %></small>
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <% if (product.category) { %>
+                                  <span class="badge blue"><%= product.category %></span>
+                                <% } else { %>
+                                  <span class="badge gray">—</span>
+                                <% } %>
+                              </td>
+                              <td>
+                                <strong>$<%= product.finalPrice.toFixed(2) %></strong>
+                                <% if (product.discountActive) { %>
+                                  <span class="old-price">$<%= product.price.toFixed(2) %></span>
+                                <% } %>
+                              </td>
+                              <td>
+                                <% if (product.discountExpired) { %>
+                                  <span class="badge gray"><%= t.discount_expired %></span>
+                                <% } else if (product.discountActive) { %>
+                                  <span class="badge red">-<%= product.discount %>%</span>
+                                <% } else { %>
+                                  <span class="badge gray">0%</span>
+                                <% } %>
+                              </td>
+                            </tr>
+                          <% }) %>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ptero-box success-top">
+                  <div class="box-header">
+                    <h2><%= t.quick_actions %></h2>
+                  </div>
+                  <div class="box-body">
+                    <div class="quick-actions">
+                      <% if (can('subscribers')) { %>
+                        <button type="button" class="btn quick-action-btn" data-nav-target="add-subscriber">
+                          <span>+ <%= t.add_subscribers_page %></span>
+                        </button>
+                        <button type="button" class="btn quick-action-btn" data-nav-target="subscriptions">
+                          <span><%= t.subscriptions_tracker %></span>
+                        </button>
+                      <% } %>
+                      <% if (can('products')) { %>
+                        <button type="button" class="btn quick-action-btn" data-nav-target="products">
+                          <span>+ <%= t.add_product %></span>
+                        </button>
+                      <% } %>
+                      <% if (can('api_keys')) { %>
+                        <button type="button" class="btn quick-action-btn" data-nav-target="api-keys">
+                          <span><%= t.create_key %></span>
+                        </button>
+                      <% } %>
+                      <% if (can('admins')) { %>
+                        <button type="button" class="btn quick-action-btn" data-nav-target="admins">
+                          <span><%= t.add_admin %></span>
+                        </button>
+                      <% } %>
+                      <% if (can('settings')) { %>
+                        <button type="button" class="btn quick-action-btn" data-nav-target="settings">
+                          <span><%= t.settings %></span>
+                        </button>
+                      <% } %>
+                      <a href="/api-docs" target="_blank" rel="noopener" class="btn quick-action-btn">
+                        <span><%= t.api_docs %> ↗</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          <% } %>
+
+          <!-- SECTION: PRODUCTS -->
+          <% if (can('products')) { %>
+            <section class="admin-section" data-section="products">
+              <div class="page-header">
+                <div>
+                  <h1><%= t.products %></h1>
+                  <p><%= t.total_products %>: <%= stats.totalProducts %> · <%= t.avg_price %>: $<%= stats.avgPrice.toFixed(2) %></p>
+                </div>
+              </div>
+
+              <div class="ptero-box success-top">
+                <div class="box-header">
+                  <h2><%= t.add_product %></h2>
+                </div>
+                <form
+                  action="/admin/products"
+                  method="POST"
+                  enctype="multipart/form-data"
+                  data-confirm="<%= t.confirm_add_product %>"
+                  data-confirm-title="<%= t.add_product %>"
+                  data-confirm-variant="primary"
+                  data-confirm-label="<%= t.save %>"
+                >
+                  <div class="box-body">
+                    <div class="ptero-form">
+                      <div class="form-grid">
+                        <div class="field">
+                          <label for="add-title"><%= t.title %></label>
+                          <input id="add-title" class="ptero-input" name="title" required maxlength="150" />
+                        </div>
+                        <div class="form-grid">
+                          <div class="field">
+                            <label for="add-category"><%= t.category %></label>
+                            <input id="add-category" class="ptero-input" name="category" maxlength="60" placeholder="Gaming" />
+                          </div>
+                          <div class="field">
+                            <label for="add-tag"><%= t.tag %></label>
+                            <input id="add-tag" class="ptero-input" name="tag" maxlength="30" placeholder="NEW" />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="field">
+                        <label for="add-description"><%= t.description %></label>
+                        <textarea id="add-description" class="ptero-textarea" name="description" maxlength="4000"></textarea>
+                      </div>
+
+                      <div class="form-grid">
+                        <div class="form-grid">
+                          <div class="field">
+                            <label for="add-price"><%= t.price %></label>
+                            <input id="add-price" class="ptero-input" name="price" type="number" min="0" step="0.01" inputmode="decimal" required />
+                          </div>
+                          <div class="field">
+                            <label for="add-discount"><%= t.discount %> (%)</label>
+                            <input id="add-discount" class="ptero-input" name="discount" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" />
+                          </div>
+                        </div>
+                        <div class="field">
+                          <label for="add-discount-ends-at"><%= t.discount_ends_at %></label>
+                          <div class="date-clear-row">
+                            <input id="add-discount-ends-at" class="ptero-input" name="discountEndsAt" type="datetime-local" />
+                            <button type="button" class="btn btn-ghost btn-sm" data-clear-target="add-discount-ends-at"><%= t.clear_date %></button>
+                          </div>
+                          <span class="field-hint"><%= t.discount_ends_hint %></span>
+                        </div>
+                      </div>
+
+                      <div class="field">
+                        <label for="add-images"><%= t.images %></label>
+                        <div class="upload-widget">
+                          <input
+                            id="add-images"
+                            class="file-input-hidden"
+                            name="images"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            multiple
+                            data-upload-preview="addImagesPreview"
+                          />
+                          <label for="add-images" class="upload-trigger">
+                            <span class="upload-trigger-icon">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                              </svg>
+                            </span>
+                            <span class="upload-trigger-text">
+                              <strong><%= t.upload_images %></strong>
+                              <small><%= t.upload_images_hint %></small>
+                            </span>
+                          </label>
+                          <div id="addImagesPreview" class="upload-previews" data-selected-label="<%= t.images_selected %>" hidden></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="box-footer">
+                    <button type="submit" class="btn btn-success"><%= t.save %></button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="ptero-box">
+                <div class="box-header">
+                  <h2><%= t.products %> (<%= products.length %>)</h2>
+                  <input
+                    type="search"
+                    id="adminProductSearch"
+                    class="ptero-input search-input"
+                    placeholder="<%= t.search %>"
+                  />
+                </div>
+                <div class="box-body flush">
+                  <div class="table-wrap">
+                    <table class="ptero-table" id="adminProductsTable">
+                      <thead>
+                        <tr>
+                          <th><%= t.title %></th>
+                          <th><%= t.category %></th>
+                          <th><%= t.tag %></th>
+                          <th><%= t.price %></th>
+                          <th><%= t.discount %></th>
+                          <th><%= t.actions %></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <% if (!products.length) { %>
+                          <tr><td colspan="6" class="empty-cell"><%= t.no_products %></td></tr>
+                        <% } %>
+                        <% products.forEach(product => { %>
+                          <tr data-search="<%= (product.title + ' ' + (product.category || '') + ' ' + (product.tag || '')).toLowerCase() %>">
+                            <td>
+                              <div class="table-product">
+                                <% if (product.images && product.images.length) { %>
+                                  <img class="table-thumb" src="<%= product.images[0] %>" alt="<%= product.title %>" />
+                                <% } else { %>
+                                  <div class="table-thumb">TK</div>
+                                <% } %>
+                                <div>
+                                  <strong><%= product.title %></strong>
+                                  <small class="mono"><%= product.id %></small>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <% if (product.category) { %>
+                                <span class="badge blue"><%= product.category %></span>
+                              <% } else { %>
+                                <span class="badge gray">—</span>
+                              <% } %>
+                            </td>
+                            <td>
+                              <% if (product.tag) { %>
+                                <span class="badge green"><%= product.tag %></span>
+                              <% } else { %>
+                                <span class="badge gray">—</span>
+                              <% } %>
+                            </td>
+                            <td>
+                              <strong>$<%= product.finalPrice.toFixed(2) %></strong>
+                              <% if (product.discountActive) { %>
+                                <span class="old-price">$<%= product.price.toFixed(2) %></span>
+                              <% } %>
+                            </td>
+                            <td>
+                              <% if (product.discountExpired) { %>
+                                <span class="badge gray"><%= t.discount_expired %> (-<%= product.discount %>%)</span>
+                              <% } else if (product.discountActive) { %>
+                                <span class="badge red">-<%= product.discount %>%</span>
+                              <% } else { %>
+                                <span class="badge gray">0%</span>
+                              <% } %>
+                              <% if (product.discountEndsAt && product.discount > 0) { %>
+                                <small class="discount-meta"><%= new Date(product.discountEndsAt).toLocaleString(lang) %></small>
+                              <% } %>
+                            </td>
+                            <td>
+                              <div class="row-actions">
+                                <a href="/products/<%= product.id %>" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="View">↗</a>
+                                <button
+                                  type="button"
+                                  class="btn btn-primary btn-sm"
+                                  data-edit-product
+                                  data-id="<%= product.id %>"
+                                  data-title="<%= product.title %>"
+                                  data-category="<%= product.category %>"
+                                  data-tag="<%= product.tag %>"
+                                  data-description="<%= product.description %>"
+                                  data-price="<%= product.price %>"
+                                  data-discount="<%= product.discount %>"
+                                  data-discount-ends-at="<%= product.discountEndsAt || '' %>"
+                                  data-images="<%= JSON.stringify(product.images || []) %>"
+                                >
+                                  <%= t.edit %>
+                                </button>
+                                <form
+                                  action="/admin/products/<%= product.id %>/delete"
+                                  method="POST"
+                                  data-confirm="<%= t.confirm_delete_product %>"
+                                  data-confirm-title="<%= t.delete %>"
+                                  data-confirm-variant="danger"
+                                  data-confirm-label="<%= t.delete %>"
+                                >
+                                  <button type="submit" class="btn btn-danger btn-sm"><%= t.delete %></button>
+                                </form>
+                              </div>
+                            </td>
+                          </tr>
+                        <% }) %>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+          <% } %>
+
+          <!-- SECTION: ADD SUBSCRIBERS -->
+          <% if (can('subscribers')) { %>
+            <section class="admin-section" data-section="add-subscriber">
+              <div class="page-header">
+                <div>
+                  <h1><%= t.add_subscribers_page %></h1>
+                  <p><%= t.svc_pilot %> · <%= t.svc_farming %> · <%= t.svc_dailies %></p>
+                </div>
+                <button type="button" class="btn btn-ghost" data-nav-target="subscriptions">
+                  <%= t.subscriptions_tracker %> →
+                </button>
+              </div>
+
+              <div class="ptero-box success-top">
+                <div class="box-header">
+                  <h2><%= t.add_subscriber %></h2>
+                  <span class="badge <%= botTokenConfigured ? 'green' : 'amber' %>">
+                    Discord Bot: <%= botTokenConfigured ? t.bot_configured : t.bot_missing %>
+                  </span>
+                </div>
+                <form
+                  id="addSubscriberForm"
+                  action="/admin/subscribers"
+                  method="POST"
+                  data-confirm="<%= t.confirm_add_subscriber %>"
+                  data-confirm-title="<%= t.add_subscriber %>"
+                  data-confirm-variant="primary"
+                  data-confirm-label="<%= t.save %>"
+                >
+                  <div class="box-body">
+                    <div class="ptero-form">
+                      <div class="field">
+                        <label for="sub-discord-id"><%= t.discord_id %></label>
+                        <div class="discord-lookup-row">
+                          <input
+                            id="sub-discord-id"
+                            class="ptero-input"
+                            name="discordId"
+                            placeholder="1111249680660181012"
+                            pattern="\d{17,20}"
+                            required
+                          />
+                          <button
+                            type="button"
+                            id="subFetchDiscordBtn"
+                            class="btn btn-primary"
+                            data-loading-label="<%= t.fetching_discord %>"
+                          >
+                            <%= t.fetch_discord %>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div id="subLookupStatus" class="ptero-alert warning" hidden></div>
+                      <div id="subDiscordPreview" class="discord-preview" hidden></div>
+
+                      <input id="sub-display-name" name="displayName" type="hidden" />
+                      <input id="sub-username" name="username" type="hidden" />
+                      <input id="sub-avatar" name="avatar" type="hidden" />
+
+                      <div class="field">
+                        <label><%= t.services %></label>
+                        <div class="services-grid">
+                          <% servicesCatalog.filter(s => s.enabled !== false).forEach(svc => { %>
+                            <label class="service-option">
+                              <input
+                                type="checkbox"
+                                name="services"
+                                value="<%= svc.id %>"
+                                data-price="<%= svc.price %>"
+                              />
+                              <span><%= svc.name %></span>
+                              <span class="service-option-price"><%= svc.price.toFixed(2) %> <%= svc.currency %></span>
+                            </label>
+                          <% }) %>
+                        </div>
+                        <div class="ptero-alert error sub-service-error" hidden>
+                          <span><%= t.no_services_selected %></span>
+                        </div>
+                      </div>
+
+                      <div class="field">
+                        <label for="sub-custom-services"><%= t.custom_services %></label>
+                        <input id="sub-custom-services" class="ptero-input" name="customServices" placeholder="Genshin Abyss, Honkai MoC..." />
+                      </div>
+
+                      <div class="form-grid">
+                        <div class="field">
+                          <label for="sub-started-at"><%= t.start_date %></label>
+                          <input id="sub-started-at" class="ptero-input" name="startedAt" type="datetime-local" />
+                        </div>
+                        <div class="field">
+                          <label for="sub-duration"><%= t.duration %></label>
+                          <select id="sub-duration" class="ptero-select" name="durationKey">
+                            <option value="7"><%= t.dur_7 %></option>
+                            <option value="14"><%= t.dur_14 %></option>
+                            <option value="30" selected><%= t.dur_30 %></option>
+                            <option value="90"><%= t.dur_90 %></option>
+                            <option value="180"><%= t.dur_180 %></option>
+                            <option value="365"><%= t.dur_365 %></option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="end-date-preview">
+                        <span><%= t.auto_end_date %></span>
+                        <strong id="subAutoEndPreview">—</strong>
+                      </div>
+
+                      <div class="form-grid">
+                        <div class="form-grid">
+                          <div class="field">
+                            <label for="sub-total-price"><%= t.total_price %></label>
+                            <input id="sub-total-price" class="ptero-input" name="totalPrice" type="number" min="0" step="0.01" inputmode="decimal" value="0" />
+                          </div>
+                          <div class="field">
+                            <label for="sub-paid-amount"><%= t.paid_amount %></label>
+                            <input id="sub-paid-amount" class="ptero-input" name="paidAmount" type="number" min="0" step="0.01" inputmode="decimal" value="0" />
+                          </div>
+                        </div>
+                        <div class="form-grid">
+                          <div class="field">
+                            <label for="sub-currency"><%= t.currency %></label>
+                            <select id="sub-currency" class="ptero-select" name="currency">
+                              <% currencies.forEach(cur => { %>
+                                <option value="<%= cur %>"><%= cur %></option>
+                              <% }) %>
+                            </select>
+                          </div>
+                          <div class="field">
+                            <label><%= t.debt_amount %></label>
+                            <div class="debt-preview" id="subDebtBox">
+                              <span><%= t.debt_amount %></span>
+                              <strong id="subDebtValue">0.00 USD</strong>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="field">
+                        <label for="sub-notes"><%= t.notes %></label>
+                        <textarea id="sub-notes" class="ptero-textarea" name="notes" maxlength="1500"></textarea>
+                      </div>
+
+                      <label class="checkbox-inline">
+                        <input type="checkbox" name="sendDm" checked />
+                        <span><%= t.send_dm %></span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="box-footer">
+                    <button type="submit" class="btn btn-success"><%= t.save %></button>
+                  </div>
+                </form>
+              </div>
+            </section>
+
+            <!-- SECTION: SUBSCRIPTIONS TRACKER -->
+            <section class="admin-section" data-section="subscriptions">
+              <div class="page-header">
+                <div>
+                  <h1><%= t.subscriptions_tracker %></h1>
+                  <p><%= t.total_subscribers %>: <%= stats.totalSubscribers %></p>
+                </div>
+                <button type="button" class="btn btn-primary" data-nav-target="add-subscriber">
+                  + <%= t.add_subscribers_page %>
+                </button>
+              </div>
+
+              <div class="stats-grid">
+                <div class="stat-card">
+                  <div>
+                    <div class="stat-label"><%= t.total_subscribers %></div>
+                    <div class="stat-value"><%= stats.totalSubscribers %></div>
+                  </div>
+                </div>
+                <div class="stat-card green">
+                  <div>
+                    <div class="stat-label"><%= t.active_subscribers %></div>
+                    <div class="stat-value"><%= stats.activeSubscribers %></div>
+                  </div>
+                </div>
+                <div class="stat-card amber">
+                  <div>
+                    <div class="stat-label"><%= t.status_expiring_soon %></div>
+                    <div class="stat-value"><%= stats.expiringCount %></div>
+                  </div>
+                </div>
+                <div class="stat-card cyan">
+                  <div>
+                    <div class="stat-label"><%= t.total_debt %></div>
+                    <div class="stat-value"><%= stats.totalDebt.toFixed(2) %></div>
+                  </div>
+                </div>
+              </div>
+
+              <% if (stats.expiredCount > 0 || stats.expiringCount > 0) { %>
+                <div class="sub-alert-strip">
+                  <% if (stats.expiredCount > 0) { %>
+                    <div class="ptero-alert error">
+                      <span><strong><%= t.expired_alert_title %>:</strong> <%= stats.expiredCount %> (<%= expiredSubscribers.map(s => s.displayName).slice(0, 5).join(', ') %>)</span>
+                    </div>
+                  <% } %>
+                  <% if (stats.expiringCount > 0) { %>
+                    <div class="ptero-alert warning">
+                      <span><strong><%= t.expiring_alert_title %>:</strong> <%= stats.expiringCount %> (<%= expiringSubscribers.map(s => s.displayName).slice(0, 5).join(', ') %>)</span>
+                    </div>
+                  <% } %>
+                </div>
+              <% } %>
+
+              <div class="ptero-box">
+                <div class="box-header">
+                  <h2><%= t.subscriptions_tracker %> (<%= subscribers.length %>)</h2>
+                  <input
+                    type="search"
+                    id="adminSubscriberSearch"
+                    class="ptero-input search-input"
+                    placeholder="<%= t.search_subscribers %>"
+                  />
+                </div>
+                <div class="box-body flush">
+                  <div class="table-wrap">
+                    <table class="ptero-table" id="adminSubscribersTable">
+                      <thead>
+                        <tr>
+                          <th><%= t.subscribers %></th>
+                          <th><%= t.services %></th>
+                          <th><%= t.end_date %></th>
+                          <th><%= t.status %></th>
+                          <th><%= t.debt_amount %></th>
+                          <th><%= t.actions %></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <% if (!subscribers.length) { %>
+                          <tr><td colspan="6" class="empty-cell"><%= t.no_subscribers %></td></tr>
+                        <% } %>
+                        <% subscribers.forEach(sub => { %>
+                          <tr
+                            class="<%= sub.status === 'expired' ? 'sub-row-expired' : sub.status === 'expiring_soon' ? 'sub-row-expiring' : sub.status === 'paused' ? 'sub-row-paused' : '' %>"
+                            data-search="<%= (sub.displayName + ' ' + (sub.username || '') + ' ' + sub.discordId).toLowerCase() %>"
+                          >
+                            <td>
+                              <div class="table-product">
+                                <img class="table-avatar" src="<%= sub.avatar %>" alt="<%= sub.displayName %>" />
+                                <div>
+                                  <strong><%= sub.displayName %></strong>
+                                  <small class="mono"><%= sub.discordId %></small>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <div class="perm-badges">
+                                <% (sub.services || []).forEach(svc => { %>
+                                  <span class="badge blue"><%= serviceLabels[svc] || svc %></span>
+                                <% }) %>
+                                <% (sub.customServices || []).forEach(cs => { %>
+                                  <span class="badge purple"><%= cs %></span>
+                                <% }) %>
+                              </div>
+                            </td>
+                            <td>
+                              <span class="mono"><%= new Date(sub.expiresAt).toLocaleDateString(lang) %></span>
+                              <% if (sub.status !== 'expired' && sub.status !== 'paused') { %>
+                                <small class="discount-meta"><%= sub.daysRemaining %> <%= t.days_label %> · <%= sub.hoursRemaining %> <%= t.hours_label %></small>
+                              <% } %>
+                            </td>
+                            <td>
+                              <span class="badge <%= statusBadgeClass[sub.status] || 'gray' %>">
+                                <%= statusLabels[sub.status] || sub.status %>
+                              </span>
+                            </td>
+                            <td>
+                              <% if (sub.debt > 0) { %>
+                                <span class="badge red"><%= sub.debt.toFixed(2) %> <%= sub.currency %></span>
+                              <% } else { %>
+                                <span class="badge green"><%= t.paid_full %></span>
+                              <% } %>
+                            </td>
+                            <td>
+                              <div class="row-actions">
+                                <button
+                                  type="button"
+                                  class="btn btn-success btn-sm"
+                                  data-renew-subscriber
+                                  data-id="<%= sub.id %>"
+                                  data-display-name="<%= sub.displayName %>"
+                                  data-expires-at="<%= sub.expiresAt %>"
+                                >
+                                  <%= t.renew %>
+                                </button>
+                                <form
+                                  action="/admin/subscribers/<%= sub.id %>/remind"
+                                  method="POST"
+                                  data-confirm="<%= t.confirm_send_reminder %>"
+                                  data-confirm-title="<%= t.send_reminder %>"
+                                  data-confirm-variant="warning"
+                                  data-confirm-label="<%= t.confirm_btn %>"
+                                >
+                                  <button type="submit" class="btn btn-info btn-sm" title="<%= t.send_reminder %>">DM</button>
+                                </form>
+                                <button
+                                  type="button"
+                                  class="btn btn-ghost btn-sm"
+                                  data-copy-text="<%= siteUrl %>/subscriber/<%= sub.discordId %>"
+                                  data-copied-label="<%= t.copied %>"
+                                  title="<%= t.copy_link %>"
+                                >
+                                  <%= t.copy_link %>
+                                </button>
+                                <a href="/subscriber/<%= sub.discordId %>" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="<%= t.view_page %>">↗</a>
+                                <button
+                                  type="button"
+                                  class="btn btn-primary btn-sm"
+                                  data-edit-subscriber
+                                  data-id="<%= sub.id %>"
+                                  data-discord-id="<%= sub.discordId %>"
+                                  data-display-name="<%= sub.displayName %>"
+                                  data-username="<%= sub.username %>"
+                                  data-avatar="<%= sub.avatar %>"
+                                  data-services="<%= JSON.stringify(sub.services || []) %>"
+                                  data-custom-services="<%= (sub.customServices || []).join(', ') %>"
+                                  data-started-at="<%= sub.startedAt %>"
+                                  data-expires-at="<%= sub.expiresAt %>"
+                                  data-duration-key="<%= sub.durationKey %>"
+                                  data-total-price="<%= sub.totalPrice %>"
+                                  data-paid-amount="<%= sub.paidAmount %>"
+                                  data-currency="<%= sub.currency %>"
+                                  data-paused="<%= sub.paused ? 'true' : 'false' %>"
+                                  data-notes="<%= sub.notes %>"
+                                >
+                                  <%= t.edit %>
+                                </button>
+                                <form
+                                  action="/admin/subscribers/<%= sub.id %>/delete"
+                                  method="POST"
+                                  data-confirm="<%= t.confirm_delete_subscriber %>"
+                                  data-confirm-title="<%= t.delete %>"
+                                  data-confirm-variant="danger"
+                                  data-confirm-label="<%= t.delete %>"
+                                >
+                                  <button type="submit" class="btn btn-danger btn-sm"><%= t.delete %></button>
+                                </form>
+                              </div>
+                            </td>
+                          </tr>
+                        <% }) %>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+          <% } %>
+
+          <!-- SECTION: ADMINS & ROLES -->
+          <% if (can('admins')) { %>
+            <section class="admin-section" data-section="admins">
+              <div class="page-header">
+                <div>
+                  <h1><%= t.admin_users %></h1>
+                  <p><%= t.management %></p>
+                </div>
+              </div>
+
+              <div class="ptero-box">
+                <div class="box-header">
+                  <h2><%= t.add_admin %></h2>
+                </div>
+                <div class="box-body">
+                  <form
+                    action="/admin/admins/add"
+                    method="POST"
+                    class="ptero-form"
+                    data-confirm="<%= t.confirm_add_admin %>"
+                    data-confirm-title="<%= t.add_admin %>"
+                    data-confirm-variant="primary"
+                    data-confirm-label="<%= t.add_admin %>"
+                  >
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="add-admin-id"><%= t.discord_id %></label>
+                        <input
+                          id="add-admin-id"
+                          class="ptero-input"
+                          name="discordId"
+                          placeholder="<%= t.discord_id %> (17-20 digits)"
+                          pattern="\d{17,20}"
+                          required
+                        />
+                      </div>
+                      <div class="field">
+                        <label for="add-admin-role"><%= t.role %></label>
+                        <select id="add-admin-role" class="ptero-select" name="role">
+                          <% validAdminRoles.forEach(r => { %>
+                            <% if (r === 'owner' && currentAdmin.role !== 'owner') { return; } %>
+                            <option value="<%= r %>" <%= r === 'support' ? 'selected' : '' %>><%= roleLabels[r] || r %></option>
+                          <% }) %>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label><%= t.permissions %></label>
+                      <div class="permissions-grid" id="addAdminPerms">
+                        <% adminPermissions.forEach(perm => { %>
+                          <label class="perm-option">
+                            <input
+                              type="checkbox"
+                              name="permissions"
+                              value="<%= perm %>"
+                              <%= adminRolePresets.support.includes(perm) ? 'checked' : '' %>
+                            />
+                            <span class="perm-option-text">
+                              <strong><%= adminPermLabels[perm] || perm %></strong>
+                              <code><%= perm %></code>
+                            </span>
+                          </label>
+                        <% }) %>
+                      </div>
+                    </div>
+
+                    <div>
+                      <button class="btn btn-primary" type="submit"><%= t.add_admin %></button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <div class="ptero-box">
+                <div class="box-header">
+                  <h2><%= t.admin_users %> (<%= admins.length %>)</h2>
+                </div>
+                <div class="box-body flush">
+                  <div class="table-wrap">
+                    <table class="ptero-table">
+                      <thead>
+                        <tr>
+                          <th><%= t.discord_id %></th>
+                          <th><%= t.role %></th>
+                          <th><%= t.permissions %></th>
+                          <th><%= t.actions %></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <% admins.forEach(adm => { %>
+                          <tr>
+                            <td><span class="mono"><%= adm.id %></span></td>
+                            <td>
+                              <span class="badge <%= roleBadgeClass[adm.role] || 'gray' %>">
+                                <%= roleLabels[adm.role] || adm.role %>
+                              </span>
+                            </td>
+                            <td>
+                              <div class="perm-badges">
+                                <% (adm.permissions || []).forEach(perm => { %>
+                                  <span class="badge gray"><%= adminPermLabels[perm] || perm %></span>
+                                <% }) %>
+                              </div>
+                            </td>
+                            <td>
+                              <div class="row-actions">
+                                <% if (adm.role !== 'owner' || currentAdmin.role === 'owner') { %>
+                                  <button
+                                    type="button"
+                                    class="btn btn-primary btn-sm"
+                                    data-edit-admin
+                                    data-id="<%= adm.id %>"
+                                    data-role="<%= adm.role %>"
+                                    data-permissions="<%= JSON.stringify(adm.permissions || []) %>"
+                                  >
+                                    <%= t.edit %>
+                                  </button>
+                                <% } %>
+
+                                <% if (String(adm.id) !== String(user.id)) { %>
+                                  <% if (adm.role !== 'owner' || currentAdmin.role === 'owner') { %>
+                                    <form
+                                      action="/admin/admins/<%= adm.id %>/delete"
+                                      method="POST"
+                                      data-confirm="<%= t.confirm_delete_admin %>"
+                                      data-confirm-title="<%= t.delete %>"
+                                      data-confirm-variant="danger"
+                                      data-confirm-label="<%= t.delete %>"
+                                    >
+                                      <button class="btn btn-danger btn-sm" type="submit"><%= t.delete %></button>
+                                    </form>
+                                  <% } %>
+                                <% } else { %>
+                                  <span class="badge green"><%= t.current_account %></span>
+                                <% } %>
+                              </div>
+                            </td>
+                          </tr>
+                        <% }) %>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+          <% } %>
+
+          <!-- SECTION: API KEYS -->
+          <% if (can('api_keys')) { %>
+            <section class="admin-section" data-section="api-keys">
+              <div class="page-header">
+                <div>
+                  <h1><%= t.api_keys %></h1>
+                  <p><span class="mono"><%= siteUrl %>/api/v1</span></p>
+                </div>
+                <a href="/api-docs" target="_blank" rel="noopener" class="btn btn-ghost">
+                  <%= t.api_docs %> ↗
+                </a>
+              </div>
+
+              <% if (newApiKey) { %>
+                <div class="ptero-box warning-top">
+                  <div class="box-header">
+                    <h2><%= t.new_api_key %></h2>
+                    <span class="badge red">SHOW ONCE</span>
+                  </div>
+                  <div class="box-body">
+                    <p><%= t.api_key_note %></p>
+                    <div class="key-reveal">
+                      <input id="new-key" class="ptero-input" value="<%= newApiKey %>" readonly />
+                      <button
+                        class="btn btn-warning"
+                        type="button"
+                        data-copy-target="new-key"
+                        data-copied-label="<%= t.copied %>"
+                      >
+                        <%= t.copy_key %>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              <% } %>
+
+              <div class="ptero-box">
+                <div class="box-header">
+                  <h2><%= t.create_key %></h2>
+                </div>
+                <div class="box-body">
+                  <form
+                    id="createApiKeyForm"
+                    action="/admin/api-keys"
+                    method="POST"
+                    class="ptero-form"
+                    data-confirm="<%= t.confirm_create_key %>"
+                    data-confirm-title="<%= t.create_key %>"
+                    data-confirm-variant="primary"
+                    data-confirm-label="<%= t.create_key %>"
+                  >
+                    <div class="field">
+                      <label for="api-key-name"><%= t.api_key_name %></label>
+                      <input
+                        id="api-key-name"
+                        class="ptero-input"
+                        name="name"
+                        placeholder="<%= t.api_key_name %>"
+                        required
+                        maxlength="60"
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label><%= t.permissions %></label>
+                      <div class="permissions-grid">
+                        <label class="perm-option">
+                          <input type="checkbox" name="permissions" value="products:read" checked />
+                          <span class="perm-option-text">
+                            <strong><%= t.perm_read %></strong>
+                            <code>products:read</code>
+                          </span>
+                        </label>
+                        <label class="perm-option">
+                          <input type="checkbox" name="permissions" value="products:create" checked />
+                          <span class="perm-option-text">
+                            <strong><%= t.perm_create %></strong>
+                            <code>products:create</code>
+                          </span>
+                        </label>
+                        <label class="perm-option">
+                          <input type="checkbox" name="permissions" value="products:update" />
+                          <span class="perm-option-text">
+                            <strong><%= t.perm_update %></strong>
+                            <code>products:update</code>
+                          </span>
+                        </label>
+                        <label class="perm-option">
+                          <input type="checkbox" name="permissions" value="products:delete" />
+                          <span class="perm-option-text">
+                            <strong><%= t.perm_delete %></strong>
+                            <code>products:delete</code>
+                          </span>
+                        </label>
+                      </div>
+                      <div class="ptero-alert error" id="apiPermError" hidden>
+                        <span><%= t.perm_required %></span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <button class="btn btn-primary" type="submit"><%= t.create_key %></button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <div class="ptero-box">
+                <div class="box-header">
+                  <h2><%= t.api_keys %> (<%= keys.length %>)</h2>
+                </div>
+                <div class="box-body flush">
+                  <div class="table-wrap">
+                    <table class="ptero-table">
+                      <thead>
+                        <tr>
+                          <th><%= t.api_key_name %></th>
+                          <th><%= t.permissions %></th>
+                          <th><%= t.created_at %></th>
+                          <th><%= t.actions %></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <% if (!keys.length) { %>
+                          <tr><td colspan="4" class="empty-cell"><%= t.no_api_keys %></td></tr>
+                        <% } %>
+                        <% keys.forEach(key => { %>
+                          <tr>
+                            <td><strong><%= key.name %></strong></td>
+                            <td>
+                              <div class="perm-badges">
+                                <% (key.permissions || []).forEach(perm => { %>
+                                  <span class="badge <%= perm.endsWith('delete') ? 'red' : perm.endsWith('update') ? 'blue' : perm.endsWith('create') ? 'green' : 'gray' %>"><%= perm %></span>
+                                <% }) %>
+                              </div>
+                            </td>
+                            <td><span class="mono"><%= new Date(key.createdAt).toLocaleString() %></span></td>
+                            <td>
+                              <form
+                                action="/admin/api-keys/<%= key.id %>/delete"
+                                method="POST"
+                                data-confirm="<%= t.confirm_revoke_key %>"
+                                data-confirm-title="<%= t.revoke %>"
+                                data-confirm-variant="danger"
+                                data-confirm-label="<%= t.revoke %>"
+                              >
+                                <button class="btn btn-danger btn-sm" type="submit"><%= t.revoke %></button>
+                              </form>
+                            </td>
+                          </tr>
+                        <% }) %>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+          <% } %>
+
+          <!-- SECTION: SETTINGS -->
+          <% if (can('settings')) { %>
+            <section class="admin-section" data-section="settings">
+              <div class="page-header">
+                <div>
+                  <h1><%= t.settings %></h1>
+                  <p><%= t.site_domain %></p>
+                </div>
+              </div>
+
+              <div class="ptero-box">
+                <div class="box-header">
+                  <h2><%= t.site_domain %></h2>
+                  <span class="badge <%= botTokenConfigured ? 'green' : 'amber' %>">
+                    Discord Bot: <%= botTokenConfigured ? t.bot_configured : t.bot_missing %>
+                  </span>
+                </div>
+                <form
+                  action="/admin/settings"
+                  method="POST"
+                  data-confirm="<%= t.confirm_save_settings %>"
+                  data-confirm-title="<%= t.settings %>"
+                  data-confirm-variant="primary"
+                  data-confirm-label="<%= t.save_settings %>"
+                >
+                  <div class="box-body">
+                    <div class="ptero-form">
+                      <div class="field">
+                        <label for="setting-site-url"><%= t.site_domain %></label>
+                        <input
+                          id="setting-site-url"
+                          class="ptero-input"
+                          name="siteUrl"
+                          type="url"
+                          value="<%= siteUrl %>"
+                          placeholder="https://threeknights.com"
+                          required
+                        />
+                        <span class="field-hint"><%= t.site_domain_hint %></span>
+                      </div>
+
+                      <div class="field">
+                        <label><%= t.discord_callback_label %></label>
+                        <div class="key-reveal">
+                          <input id="oauthCallbackUrl" class="ptero-input" value="<%= callbackUrl %>" readonly />
+                          <button
+                            type="button"
+                            class="btn btn-ghost"
+                            data-copy-target="oauthCallbackUrl"
+                            data-copied-label="<%= t.copied %>"
+                          >
+                            <%= t.copy_link %>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="field">
+                        <label for="setting-bot-token"><%= t.discord_bot_token %></label>
+                        <input
+                          id="setting-bot-token"
+                          class="ptero-input"
+                          name="botToken"
+                          type="password"
+                          autocomplete="new-password"
+                          placeholder="<%= botTokenConfigured ? '••••••••••••••••••••' : 'Bot Token' %>"
+                        />
+                        <span class="field-hint"><%= t.discord_bot_hint %></span>
+                      </div>
+
+                      <% if (botTokenConfigured) { %>
+                        <label class="checkbox-inline">
+                          <input type="checkbox" name="clearBotToken" />
+                          <span>Clear saved Discord Bot Token</span>
+                        </label>
+                      <% } %>
+                    </div>
+                  </div>
+                  <div class="box-footer">
+                    <button type="submit" class="btn btn-primary"><%= t.save_settings %></button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Services Catalog & Pricing -->
+              <div class="ptero-box warning-top">
+                <div class="box-header">
+                  <h2><%= t.service_catalog %> (<%= servicesCatalog.length %>)</h2>
+                </div>
+                <div class="box-body">
+                  <div class="ptero-form">
+                    <form action="/admin/services" method="POST" class="service-catalog-row">
+                      <input class="ptero-input" name="name" placeholder="<%= t.service_name %>" required maxlength="80" />
+                      <input class="ptero-input" name="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="<%= t.service_price %>" required />
+                      <select class="ptero-select" name="currency">
+                        <% currencies.forEach(cur => { %>
+                          <option value="<%= cur %>"><%= cur %></option>
+                        <% }) %>
+                      </select>
+                      <button type="submit" class="btn btn-success"><%= t.add_service %></button>
+                    </form>
+
+                    <div class="table-wrap">
+                      <table class="ptero-table">
+                        <thead>
+                          <tr>
+                            <th><%= t.service_name %></th>
+                            <th><%= t.service_price %></th>
+                            <th><%= t.currency %></th>
+                            <th><%= t.actions %></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <% servicesCatalog.forEach(svc => { %>
+                            <tr>
+                              <td>
+                                <strong><%= svc.name %></strong>
+                                <small class="mono" style="margin-inline-start:6px;"><%= svc.id %></small>
+                              </td>
+                              <td>
+                                <form action="/admin/services" method="POST" class="discord-lookup-row">
+                                  <input type="hidden" name="id" value="<%= svc.id %>" />
+                                  <input type="hidden" name="name" value="<%= svc.name %>" />
+                                  <input type="hidden" name="currency" value="<%= svc.currency %>" />
+                                  <input class="ptero-input" name="price" type="number" min="0" step="0.01" inputmode="decimal" value="<%= svc.price %>" style="max-width:110px;" />
+                                  <button type="submit" class="btn btn-primary btn-sm"><%= t.save %></button>
+                                </form>
+                              </td>
+                              <td><span class="badge blue"><%= svc.currency %></span></td>
+                              <td>
+                                <form
+                                  action="/admin/services/<%= encodeURIComponent(svc.id) %>/delete"
+                                  method="POST"
+                                  data-confirm="<%= t.confirm_delete_service %>"
+                                  data-confirm-title="<%= t.delete %>"
+                                  data-confirm-variant="danger"
+                                  data-confirm-label="<%= t.delete %>"
+                                >
+                                  <button type="submit" class="btn btn-danger btn-sm"><%= t.delete %></button>
+                                </form>
+                              </td>
+                            </tr>
+                          <% }) %>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Unified Local Database Folder -->
+              <div class="ptero-box success-top">
+                <div class="box-header">
+                  <h2><%= t.unified_db_title %></h2>
+                  <span class="badge blue">v<%= dbStats.schemaVersion %></span>
+                </div>
+                <div class="box-body">
+                  <div class="ptero-form">
+                    <p class="field-hint"><%= t.unified_db_desc %></p>
+
+                    <div class="db-meta-grid">
+                      <div class="db-meta-item">
+                        <span><%= t.products %></span>
+                        <strong><%= dbStats.collections.products %></strong>
+                      </div>
+                      <div class="db-meta-item">
+                        <span><%= t.subscribers %></span>
+                        <strong><%= dbStats.collections.subscribers %></strong>
+                      </div>
+                      <div class="db-meta-item">
+                        <span><%= t.service_catalog %></span>
+                        <strong><%= dbStats.collections.services %></strong>
+                      </div>
+                    </div>
+
+                    <div class="folder-tree">database/
+├── config.json          (domain, Discord OAuth, bot token, admin roles)
+├── products.json        (<%= dbStats.collections.products %> records)
+├── subscribers.json     (<%= dbStats.collections.subscribers %> records)
+├── services.json        (<%= dbStats.collections.services %> services &amp; prices)
+├── api-keys.json        (<%= dbStats.collections.apiKeys %> keys)
+├── uploads/products/    (<%= dbStats.uploadCount %> files)
+└── backups/             (local JSON snapshots)</div>
+
+                    <div class="db-actions-row">
+                      <a href="/admin/database/export" class="btn btn-primary">
+                        Export Backup (.json)
+                      </a>
+
+                      <form
+                        action="/admin/database/backup"
+                        method="POST"
+                        data-confirm="Create a local backup snapshot inside data/backups/?"
+                        data-confirm-title="Local Backup"
+                        data-confirm-variant="primary"
+                        data-confirm-label="Create Backup"
+                      >
+                        <button type="submit" class="btn btn-ghost">Create Local Backup</button>
+                      </form>
+                    </div>
+
+                    <form
+                      action="/admin/database/import"
+                      method="POST"
+                      enctype="multipart/form-data"
+                      class="ptero-form"
+                      data-confirm="Import this JSON backup? A safety pre-import backup will be saved automatically before overwriting."
+                      data-confirm-title="Import Database"
+                      data-confirm-variant="warning"
+                      data-confirm-label="Import"
+                    >
+                      <div class="field">
+                        <label for="backupFile">Restore / Migrate from Backup (.json)</label>
+                        <div class="discord-lookup-row">
+                          <input id="backupFile" class="ptero-input" type="file" name="backupFile" accept="application/json,.json" required />
+                          <button type="submit" class="btn btn-warning">Import JSON</button>
+                        </div>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </section>
+          <% } %>
+        </main>
+      </div>
+    </div>
+
+    <!-- Edit Product Modal -->
+    <% if (can('products')) { %>
+      <div class="modal-backdrop" id="editProductModal" role="dialog" aria-modal="true" aria-labelledby="editProductModalTitle">
+        <div class="modal-card wide">
+          <div class="modal-header">
+            <div class="modal-title-wrap">
+              <div class="modal-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </div>
+              <h3 id="editProductModalTitle"><%= t.edit_product %></h3>
+            </div>
+            <button type="button" class="modal-close" data-close-edit aria-label="<%= t.close %>">×</button>
+          </div>
+          <form
+            id="editProductForm"
+            method="POST"
+            enctype="multipart/form-data"
+            data-confirm="<%= t.confirm_update_product %>"
+            data-confirm-title="<%= t.edit_product %>"
+            data-confirm-variant="primary"
+            data-confirm-label="<%= t.save %>"
+          >
+            <div class="modal-body">
+              <div class="ptero-form">
+                <div class="field">
+                  <label for="edit-title"><%= t.title %></label>
+                  <input id="edit-title" class="ptero-input" name="title" required maxlength="150" />
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="edit-category"><%= t.category %></label>
+                    <input id="edit-category" class="ptero-input" name="category" maxlength="60" />
+                  </div>
+                  <div class="field">
+                    <label for="edit-tag"><%= t.tag %></label>
+                    <input id="edit-tag" class="ptero-input" name="tag" maxlength="30" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="edit-description"><%= t.description %></label>
+                  <textarea id="edit-description" class="ptero-textarea" name="description" maxlength="4000"></textarea>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="edit-price"><%= t.price %></label>
+                    <input id="edit-price" class="ptero-input" name="price" type="number" min="0" step="0.01" inputmode="decimal" required />
+                  </div>
+                  <div class="field">
+                    <label for="edit-discount"><%= t.discount %> (%)</label>
+                    <input id="edit-discount" class="ptero-input" name="discount" type="number" min="0" max="100" step="0.01" inputmode="decimal" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="edit-discount-ends-at"><%= t.discount_ends_at %></label>
+                  <div class="date-clear-row">
+                    <input id="edit-discount-ends-at" class="ptero-input" name="discountEndsAt" type="datetime-local" />
+                    <button type="button" class="btn btn-ghost btn-sm" data-clear-target="edit-discount-ends-at"><%= t.clear_date %></button>
+                  </div>
+                  <span class="field-hint"><%= t.discount_ends_hint %></span>
+                </div>
+                <div class="field" id="editExistingImagesWrap" hidden>
+                  <label><%= t.remove_images %></label>
+                  <div class="remove-images-grid" id="editExistingImages"></div>
+                </div>
+                <div class="field">
+                  <label for="edit-images"><%= t.images %></label>
+                  <div class="upload-widget">
+                    <input
+                      id="edit-images"
+                      class="file-input-hidden"
+                      name="images"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      data-upload-preview="editImagesPreview"
+                    />
+                    <label for="edit-images" class="upload-trigger">
+                      <span class="upload-trigger-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                          <polyline points="17 8 12 3 7 8"></polyline>
+                          <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                      </span>
+                      <span class="upload-trigger-text">
+                        <strong><%= t.upload_images %></strong>
+                        <small><%= t.upload_images_hint %></small>
+                      </span>
+                    </label>
+                    <div id="editImagesPreview" class="upload-previews" data-selected-label="<%= t.images_selected %>" hidden></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" data-close-edit><%= t.cancel %></button>
+              <button type="submit" class="btn btn-primary"><%= t.save %></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Edit Subscriber Modal -->
+    <% if (can('subscribers')) { %>
+      <div class="modal-backdrop" id="editSubscriberModal" role="dialog" aria-modal="true" aria-labelledby="editSubscriberModalTitle">
+        <div class="modal-card wide">
+          <div class="modal-header">
+            <h3 id="editSubscriberModalTitle"><%= t.edit_subscriber %></h3>
+            <button type="button" class="modal-close" data-close-edit-sub aria-label="<%= t.close %>">×</button>
+          </div>
+          <form
+            id="editSubscriberForm"
+            method="POST"
+            data-confirm="<%= t.confirm_update_subscriber %>"
+            data-confirm-title="<%= t.edit_subscriber %>"
+            data-confirm-variant="primary"
+            data-confirm-label="<%= t.save %>"
+          >
+            <div class="modal-body">
+              <div class="ptero-form">
+                <div class="field">
+                  <label for="edit-sub-discord-id"><%= t.discord_id %></label>
+                  <div class="discord-lookup-row">
+                    <input id="edit-sub-discord-id" class="ptero-input" name="discordId" pattern="\d{17,20}" required />
+                    <button type="button" id="editSubFetchDiscordBtn" class="btn btn-primary" data-loading-label="<%= t.fetching_discord %>">
+                      <%= t.fetch_discord %>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="editSubLookupStatus" class="ptero-alert warning" hidden></div>
+                <div id="editSubDiscordPreview" class="discord-preview" hidden></div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="edit-sub-display-name"><%= t.display_name %></label>
+                    <input id="edit-sub-display-name" class="ptero-input" name="displayName" maxlength="80" />
+                  </div>
+                  <div class="field">
+                    <label for="edit-sub-username"><%= t.username %></label>
+                    <input id="edit-sub-username" class="ptero-input" name="username" maxlength="80" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="edit-sub-avatar"><%= t.avatar_url %></label>
+                  <input id="edit-sub-avatar" class="ptero-input" name="avatar" />
+                </div>
+
+                <div class="field">
+                  <label><%= t.services %></label>
+                  <div class="services-grid">
+                    <% servicesCatalog.forEach(svc => { %>
+                      <label class="service-option">
+                        <input type="checkbox" name="services" value="<%= svc.id %>" />
+                        <span><%= svc.name %></span>
+                      </label>
+                    <% }) %>
+                  </div>
+                  <div class="ptero-alert error sub-service-error" hidden>
+                    <span><%= t.no_services_selected %></span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="edit-sub-custom-services"><%= t.custom_services %></label>
+                  <input id="edit-sub-custom-services" class="ptero-input" name="customServices" />
+                </div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="edit-sub-started-at"><%= t.start_date %></label>
+                    <input id="edit-sub-started-at" class="ptero-input" name="startedAt" type="datetime-local" />
+                  </div>
+                  <div class="field">
+                    <label for="edit-sub-duration"><%= t.duration %></label>
+                    <select id="edit-sub-duration" class="ptero-select" name="durationKey">
+                      <option value="7"><%= t.dur_7 %></option>
+                      <option value="14"><%= t.dur_14 %></option>
+                      <option value="30"><%= t.dur_30 %></option>
+                      <option value="90"><%= t.dur_90 %></option>
+                      <option value="180"><%= t.dur_180 %></option>
+                      <option value="365"><%= t.dur_365 %></option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="end-date-preview">
+                  <span><%= t.auto_end_date %></span>
+                  <strong id="editSubAutoEndPreview">—</strong>
+                </div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="edit-sub-total-price"><%= t.total_price %></label>
+                    <input id="edit-sub-total-price" class="ptero-input" name="totalPrice" type="number" min="0" step="0.01" inputmode="decimal" />
+                  </div>
+                  <div class="field">
+                    <label for="edit-sub-paid-amount"><%= t.paid_amount %></label>
+                    <input id="edit-sub-paid-amount" class="ptero-input" name="paidAmount" type="number" min="0" step="0.01" inputmode="decimal" />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="edit-sub-currency"><%= t.currency %></label>
+                    <select id="edit-sub-currency" class="ptero-select" name="currency">
+                      <% currencies.forEach(cur => { %>
+                        <option value="<%= cur %>"><%= cur %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label><%= t.debt_amount %></label>
+                    <div class="debt-preview" id="editSubDebtBox">
+                      <span><%= t.debt_amount %></span>
+                      <strong id="editSubDebtValue">0.00 USD</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <label class="checkbox-inline">
+                  <input id="edit-sub-paused" type="checkbox" name="paused" />
+                  <span><%= t.status_paused %></span>
+                </label>
+
+                <div class="field">
+                  <label for="edit-sub-notes"><%= t.notes %></label>
+                  <textarea id="edit-sub-notes" class="ptero-textarea" name="notes" maxlength="1500"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" data-close-edit-sub><%= t.cancel %></button>
+              <button type="submit" class="btn btn-primary"><%= t.save %></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Renew Subscription Modal -->
+    <% if (can('subscribers')) { %>
+      <div class="modal-backdrop" id="renewSubscriberModal" role="dialog" aria-modal="true" aria-labelledby="renewModalTitle">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 id="renewModalTitle"><%= t.renew_subscription %></h3>
+            <button type="button" class="modal-close" data-close-renew aria-label="<%= t.close %>">×</button>
+          </div>
+          <form
+            id="renewSubscriberForm"
+            method="POST"
+            data-confirm="<%= t.confirm_renew %>"
+            data-confirm-title="<%= t.renew_subscription %>"
+            data-confirm-variant="primary"
+            data-confirm-label="<%= t.renew %>"
+          >
+            <div class="modal-body">
+              <div class="ptero-form">
+                <p>
+                  <strong id="renewSubName"></strong><br />
+                  <small class="field-hint"><%= t.end_date %>: <span id="renewSubCurrentEnd" class="mono"></span></small>
+                </p>
+
+                <div class="field">
+                  <label for="renew-duration"><%= t.duration %></label>
+                  <select id="renew-duration" class="ptero-select" name="durationKey">
+                    <option value="7"><%= t.dur_7 %></option>
+                    <option value="14"><%= t.dur_14 %></option>
+                    <option value="30" selected><%= t.dur_30 %></option>
+                    <option value="90"><%= t.dur_90 %></option>
+                    <option value="180"><%= t.dur_180 %></option>
+                    <option value="365"><%= t.dur_365 %></option>
+                  </select>
+                </div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="renew-add-price">+ <%= t.total_price %></label>
+                    <input id="renew-add-price" class="ptero-input" name="addPrice" type="number" min="0" step="0.01" inputmode="decimal" value="0" />
+                  </div>
+                  <div class="field">
+                    <label for="renew-add-paid">+ <%= t.paid_amount %></label>
+                    <input id="renew-add-paid" class="ptero-input" name="addPaid" type="number" min="0" step="0.01" inputmode="decimal" value="0" />
+                  </div>
+                </div>
+
+                <label class="checkbox-inline">
+                  <input type="checkbox" name="sendDm" checked />
+                  <span><%= t.send_dm %></span>
+                </label>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" data-close-renew><%= t.cancel %></button>
+              <button type="submit" class="btn btn-success"><%= t.renew %></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Edit Admin Role/Permissions Modal -->
+    <% if (can('admins')) { %>
+      <div class="modal-backdrop" id="editAdminModal" role="dialog" aria-modal="true" aria-labelledby="editAdminModalTitle">
+        <div class="modal-card wide">
+          <div class="modal-header">
+            <h3 id="editAdminModalTitle"><%= t.edit_admin %> (<span id="editAdminIdLabel" class="mono"></span>)</h3>
+            <button type="button" class="modal-close" data-close-edit-admin aria-label="<%= t.close %>">×</button>
+          </div>
+          <form
+            id="editAdminForm"
+            method="POST"
+            data-confirm="<%= t.confirm_update_admin %>"
+            data-confirm-title="<%= t.edit_admin %>"
+            data-confirm-variant="primary"
+            data-confirm-label="<%= t.save %>"
+          >
+            <div class="modal-body">
+              <div class="ptero-form">
+                <div class="field">
+                  <label for="edit-admin-role"><%= t.role %></label>
+                  <select id="edit-admin-role" class="ptero-select" name="role">
+                    <% validAdminRoles.forEach(r => { %>
+                      <% if (r === 'owner' && currentAdmin.role !== 'owner') { return; } %>
+                      <option value="<%= r %>"><%= roleLabels[r] || r %></option>
+                    <% }) %>
+                  </select>
+                </div>
+                <div class="field">
+                  <label><%= t.permissions %></label>
+                  <div class="permissions-grid" id="editAdminPerms">
+                    <% adminPermissions.forEach(perm => { %>
+                      <label class="perm-option">
+                        <input type="checkbox" name="permissions" value="<%= perm %>" />
+                        <span class="perm-option-text">
+                          <strong><%= adminPermLabels[perm] || perm %></strong>
+                          <code><%= perm %></code>
+                        </span>
+                      </label>
+                    <% }) %>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" data-close-edit-admin><%= t.cancel %></button>
+              <button type="submit" class="btn btn-primary"><%= t.save %></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Custom Confirmation Modal -->
+    <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-card primary" id="confirmModalCard">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <div class="modal-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <h3 id="confirmModalTitle" data-default-title="<%= t.confirm_title %>"><%= t.confirm_title %></h3>
+          </div>
+          <button type="button" class="modal-close" data-close-confirm aria-label="<%= t.close %>">×</button>
+        </div>
+        <div class="modal-body">
+          <p id="confirmModalMessage"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-confirm><%= t.cancel %></button>
+          <button type="button" class="btn btn-primary" id="confirmModalAccept" data-default-label="<%= t.confirm_btn %>">
+            <%= t.confirm_btn %>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/public/js/admin.js"></script>
+  </body>
+</html>

@@ -1,0 +1,93 @@
+<%- include("partials/header", { title }) %>
+
+<section class="page-heading">
+  <div class="container">
+    <span class="eyebrow">OUR COLLECTION</span>
+    <h1><%= t.products %></h1>
+    <p>Discover our complete collection of products.</p>
+  </div>
+</section>
+
+<section class="products-section">
+  <div class="container">
+    <div class="filter-bar">
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="<%= t.search %>"
+      />
+
+      <select id="categoryFilter">
+        <option value="all"><%= t.all_categories %></option>
+
+        <% [...new Set(products.map(p => p.category).filter(Boolean))].forEach(category => { %>
+          <option value="<%= category %>"><%= category %></option>
+        <% }) %>
+      </select>
+
+      <select id="sortFilter">
+        <option value="default"><%= t.default_sorting %></option>
+        <option value="low"><%= t.price_low %></option>
+        <option value="high"><%= t.price_high %></option>
+        <option value="name"><%= t.name_az %></option>
+      </select>
+    </div>
+
+    <p class="results">
+      <%= t.products_found %>: <strong id="resultsCount"><%= products.length %></strong>
+    </p>
+
+    <div class="products-grid" id="productsGrid">
+      <% products.forEach(product => { %>
+        <article
+          class="product-card"
+          data-name="<%= product.title.toLowerCase() %>"
+          data-category="<%= product.category || '' %>"
+          data-price="<%= product.finalPrice %>"
+        >
+          <a href="/products/<%= product.id %>" class="product-image">
+            <% if (product.images && product.images.length) { %>
+              <img src="<%= product.images[0] %>" alt="<%= product.title %>" />
+            <% } else { %>
+              <div class="image-placeholder"><%= t.site_name %></div>
+            <% } %>
+
+            <% if (product.tag) { %>
+              <span class="product-tag"><%= product.tag %></span>
+            <% } %>
+
+            <% if (product.discountActive) { %>
+              <span class="discount-badge card-discount">-<%= product.discount %>%</span>
+            <% } %>
+          </a>
+
+          <div class="product-info">
+            <% if (product.category) { %>
+              <span class="category"><%= product.category %></span>
+            <% } %>
+
+            <h3>
+              <a href="/products/<%= product.id %>">
+                <%= product.title %>
+              </a>
+            </h3>
+
+            <div class="price-row">
+              <span class="price">$<%= product.finalPrice.toFixed(2) %></span>
+              <% if (product.discountActive) { %>
+                <span class="old-price">$<%= product.price.toFixed(2) %></span>
+              <% } %>
+            </div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+
+    <div id="emptyState" class="empty-state" <%= products.length ? 'hidden' : '' %>>
+      <h2><%= t.no_results %></h2>
+      <p><%= t.try_another_search %></p>
+    </div>
+  </div>
+</section>
+
+<%- include("partials/footer") %>
