@@ -8,16 +8,19 @@ const rateLimit = require("express-rate-limit");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { createDatabase } = require("./lib/database");
 
 const app = express();
 const ROOT = __dirname;
+const db = createDatabase(ROOT);
 
-const configPath = path.join(ROOT, "config/config.json");
-const productsPath = path.join(ROOT, "data/products.json");
-const subscribersPath = path.join(ROOT, "data/subscribers.json");
-const keysPath = path.join(ROOT, "data/api-keys.json");
+const configPath = db.files.config;
+const productsPath = db.files.products;
+const subscribersPath = db.files.subscribers;
+const servicesPath = db.files.services;
+const keysPath = db.files.apiKeys;
 const languagesPath = path.join(ROOT, "languages");
-const uploadsPath = path.join(ROOT, "uploads/products");
+const uploadsPath = db.uploadsDir;
 
 const MAX_IMAGES = 8;
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -71,8 +74,215 @@ const NOTICE_KEYS = new Set([
   "notice_subscriber_added",
   "notice_subscriber_updated",
   "notice_subscriber_deleted",
+  "notice_subscriber_renewed",
+  "notice_reminder_sent",
+  "notice_dm_failed",
+  "notice_service_saved",
+  "notice_service_deleted",
   "notice_settings_saved",
+  "notice_db_backup",
+  "notice_db_imported",
 ]);
+
+function getServices() {
+  const list = db.readCollection("services");
+  return list
+    .filter((s) => s && typeof s === "object" && s.id && s.name)
+    .map((s) => ({
+      id:
+        String(s.id)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, "") || "service",
+      name: String(s.name).trim().slice(0, 80),
+      price: Number.isFinite(Number(s.price))
+        ? Math.max(0, Number(Number(s.price).toFixed(2)))
+        : 0,
+      currency: CURRENCIES.includes(s.currency) ? s.currency : "USD",
+      enabled: s.enabled !== false,
+    }));
+}
+
+function saveServices(services) {
+  db.writeCollection("services", services);
+}
+
+function getServiceLabelMap(services = getServices()) {
+  const map = {};
+  for (const s of services) {
+    map[s.id] = s.name;
+  }
+  return map;
+}
+
+function getServiceIds() {
+  return getServices().map((s) => s.id);
+}
+
+async function sendDiscordDM(discordId, embed) {
+  const currentConfig = getConfig();
+  const botToken = (
+    process.env.DISCORD_BOT_TOKEN ||
+    currentConfig.discord.botToken ||
+    ""
+  ).trim();
+
+  if (!botToken) {
+    return { ok: false, reason: "bot_token_missing" };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const channelRes = await fetch(
+      "https://discord.com/api/v10/users/@me/channels",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bot ${botToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ recipient_id: String(discordId) }),
+        signal: controller.signal,
+      },
+    );
+
+    if (!channelRes.ok) {
+      return { ok: false, reason: `channel_${channelRes.status}` };
+    }
+
+    const channel = await channelRes.json();
+    const msgRes = await fetch(
+      `https://discord.com/api/v10/channels/${channel.id}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bot ${botToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ embeds: [embed] }),
+        signal: controller.signal,
+      },
+    );
+
+    if (!msgRes.ok) {
+      return { ok: false, reason: `message_${msgRes.status}` };
+    }
+
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err.name === "AbortError" ? "timeout" : "network",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function buildSubscriptionEmbed(sub, type = "new") {
+  const currentConfig = getConfig();
+  const serviceMap = getServiceLabelMap();
+  const allServices = [
+    ...(sub.services || []).map((id) => serviceMap[id] || id),
+    ...(sub.customServices || []),
+  ];
+  const profileUrl = `${currentConfig.siteUrl}/subscriber/${sub.discordId}`;
+
+  const meta = {
+    new: {
+      title: "Three Knights — New Subscription Activated",
+      color: 0x10b981,
+    },
+    renewed: { title: "Three Knights — Subscription Renewed", color: 0x3b82f6 },
+    expiring_soon: {
+      title: "Three Knights — Subscription Expiring Soon",
+      color: 0xf59e0b,
+    },
+    expired: { title: "Three Knights — Subscription Expired", color: 0xef4444 },
+  }[type] || { title: "Three Knights — Subscription Update", color: 0x3b82f6 };
+
+  const startStr =
+    new Date(sub.startedAt).toISOString().slice(0, 16).replace("T", " ") +
+    " UTC";
+  const endStr =
+    new Date(sub.expiresAt).toISOString().slice(0, 16).replace("T", " ") +
+    " UTC";
+
+  const fields = [
+    {
+      name: "Services",
+      value: allServices.length ? allServices.join(", ") : "—",
+      inline: false,
+    },
+    { name: "Start Date", value: startStr, inline: true },
+    { name: "End Date", value: endStr, inline: true },
+    {
+      name: "Remaining Time",
+      value:
+        sub.status === "expired"
+          ? "Expired"
+          : `${sub.daysRemaining}d ${sub.hoursRemaining}h`,
+      inline: true,
+    },
+    {
+      name: "Remaining Balance",
+      value:
+        sub.debt > 0
+          ? `${sub.debt.toFixed(2)} ${sub.currency}`
+          : "Paid in Full",
+      inline: true,
+    },
+    {
+      name: "Your Status Page",
+      value: profileUrl,
+      inline: false,
+    },
+  ];
+
+  return {
+    title: meta.title,
+    color: meta.color,
+    fields,
+    timestamp: new Date().toISOString(),
+    footer: { text: "Three Knights" },
+  };
+}
+
+let expiryCheckRunning = false;
+async function checkExpiringSubscriptionsAndNotify() {
+  if (expiryCheckRunning) return;
+  expiryCheckRunning = true;
+  try {
+    const subscribers = getSubscribers();
+    let changed = false;
+
+    for (const sub of subscribers) {
+      if (
+        (sub.status === "expiring_soon" || sub.status === "expired") &&
+        sub.lastExpiryDmFor !== `${sub.status}:${sub.expiresAt}`
+      ) {
+        const result = await sendDiscordDM(
+          sub.discordId,
+          buildSubscriptionEmbed(sub, sub.status),
+        );
+        if (result.ok) {
+          sub.lastExpiryDmFor = `${sub.status}:${sub.expiresAt}`;
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      saveSubscribers(subscribers);
+    }
+  } catch (err) {
+    console.warn("[DM] Expiry notification check error:", err.message);
+  } finally {
+    expiryCheckRunning = false;
+  }
+}
 
 for (const dir of [
   path.dirname(configPath),
@@ -155,14 +365,25 @@ function normalizeAdminPermissions(role, customPermissions = []) {
   return filtered.length ? filtered : ["overview"];
 }
 
+function extractDiscordId(value) {
+  if (typeof value === "string" || typeof value === "number") {
+    const s = String(value).trim();
+    return /^\d{17,20}$/.test(s) ? s : null;
+  }
+  if (value && typeof value === "object") {
+    return extractDiscordId(value.id ?? value.discordId ?? null);
+  }
+  return null;
+}
+
 function getAdmins(cfg = getConfig()) {
   const map = new Map();
 
   if (Array.isArray(cfg.admins)) {
     for (const entry of cfg.admins) {
       if (!entry || typeof entry !== "object") continue;
-      const id = String(entry.id || "").trim();
-      if (!/^\d{17,20}$/.test(id)) continue;
+      const id = extractDiscordId(entry.id ?? entry.discordId);
+      if (!id) continue;
       const role = VALID_ADMIN_ROLES.includes(entry.role)
         ? entry.role
         : "custom";
@@ -177,8 +398,8 @@ function getAdmins(cfg = getConfig()) {
   // Backward compatibility: migrate any IDs only in adminDiscordIds as owners
   if (Array.isArray(cfg.adminDiscordIds)) {
     for (const rawId of cfg.adminDiscordIds) {
-      const id = String(rawId || "").trim();
-      if (!/^\d{17,20}$/.test(id)) continue;
+      const id = extractDiscordId(rawId);
+      if (!id) continue;
       if (!map.has(id)) {
         map.set(id, {
           id,
@@ -216,7 +437,7 @@ function firstAllowedSection(adminRecord) {
   const order = [
     ["overview", "overview"],
     ["products", "products"],
-    ["subscribers", "subscribers"],
+    ["subscribers", "subscriptions"],
     ["admins", "admins"],
     ["api_keys", "api-keys"],
     ["settings", "settings"],
@@ -537,9 +758,10 @@ function normalizeSubscriber(raw) {
   const avatar =
     normalizeImageUrl(raw.avatar) || getDefaultDiscordAvatar(discordId);
 
+  const validServiceIds = new Set(getServiceIds());
   const services = Array.isArray(raw.services)
-    ? [...new Set(raw.services.map(String))].filter((s) =>
-        SUBSCRIBER_SERVICES.includes(s),
+    ? [...new Set(raw.services.map(String))].filter(
+        (s) => validServiceIds.has(s) || SUBSCRIBER_SERVICES.includes(s),
       )
     : [];
 
@@ -598,6 +820,7 @@ function normalizeSubscriber(raw) {
     daysRemaining: state.daysRemaining,
     hoursRemaining: state.hoursRemaining,
     progressPercent: state.progressPercent,
+    lastExpiryDmFor: raw.lastExpiryDmFor || null,
     notes,
     createdAt: raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updatedAt || new Date().toISOString(),
@@ -620,13 +843,14 @@ function parseSubscriberInput(body, existing = null) {
     throw new Error("Invalid Discord User ID. Expected 17-20 digits.");
   }
 
+  const validServiceIds = new Set(getServiceIds());
   const rawServices = Array.isArray(body.services)
     ? body.services
     : body.services
       ? [body.services]
       : [];
-  const services = [...new Set(rawServices.map(String))].filter((s) =>
-    SUBSCRIBER_SERVICES.includes(s),
+  const services = [...new Set(rawServices.map(String))].filter(
+    (s) => validServiceIds.has(s) || SUBSCRIBER_SERVICES.includes(s),
   );
 
   const customServicesRaw = String(body.customServices || "").trim();
@@ -639,7 +863,9 @@ function parseSubscriberInput(body, existing = null) {
     : [];
 
   if (!services.length && !customServices.length) {
-    throw new Error("Select at least one service or add a custom service.");
+    throw new Error(
+      "Please select at least one service or enter a custom service.",
+    );
   }
 
   let startedAtDate = new Date();
@@ -653,29 +879,17 @@ function parseSubscriberInput(body, existing = null) {
     startedAtDate = new Date(existing.startedAt);
   }
 
-  const durationKey = String(body.durationKey || "30").trim();
-  let expiresAtDate;
-
-  if (durationKey === "custom") {
-    const rawEnd = String(body.customExpiresAt || "").trim();
-    const parsedEnd = Date.parse(rawEnd);
-    if (!rawEnd || !Number.isFinite(parsedEnd)) {
-      throw new Error("Please select a valid custom expiration date/time.");
-    }
-    expiresAtDate = new Date(parsedEnd);
-  } else {
-    const days = Number(durationKey);
-    if (!Number.isFinite(days) || days < 1 || days > 3650) {
-      throw new Error("Invalid subscription duration.");
-    }
-    expiresAtDate = new Date(
-      startedAtDate.getTime() + days * 24 * 60 * 60 * 1000,
-    );
+  // End date is ALWAYS calculated automatically from start date + duration days
+  const durationKey = String(
+    body.durationKey || existing?.durationKey || "30",
+  ).trim();
+  const days = Number(durationKey);
+  if (!Number.isFinite(days) || days < 1 || days > 3650) {
+    throw new Error("Invalid subscription duration.");
   }
-
-  if (expiresAtDate.getTime() <= startedAtDate.getTime()) {
-    throw new Error("Expiration date must be after the start date.");
-  }
+  const expiresAtDate = new Date(
+    startedAtDate.getTime() + days * 24 * 60 * 60 * 1000,
+  );
 
   const totalPrice = Number(
     body.totalPrice === "" || body.totalPrice == null ? 0 : body.totalPrice,
@@ -915,6 +1129,7 @@ function renderAdmin(
   const currentConfig = getConfig();
   const products = getProducts();
   const subscribers = getSubscribers();
+  const servicesCatalog = getServices();
   const keys = getKeys();
   const admins = getAdmins(currentConfig);
   const currentAdmin =
@@ -929,6 +1144,10 @@ function renderAdmin(
   const activeSubscribers = subscribers.filter(
     (s) => s.status === "active" || s.status === "expiring_soon",
   ).length;
+  const expiringSubscribers = subscribers.filter(
+    (s) => s.status === "expiring_soon",
+  );
+  const expiredSubscribers = subscribers.filter((s) => s.status === "expired");
   const totalDebt = Number(
     subscribers.reduce((sum, s) => sum + s.debt, 0).toFixed(2),
   );
@@ -948,6 +1167,10 @@ function renderAdmin(
     page: "dashboard",
     products,
     subscribers,
+    expiringSubscribers,
+    expiredSubscribers,
+    servicesCatalog,
+    serviceLabelMap: getServiceLabelMap(servicesCatalog),
     keys,
     admins,
     currentAdmin,
@@ -960,6 +1183,7 @@ function renderAdmin(
     siteUrl: currentConfig.siteUrl,
     callbackUrl: currentConfig.discord.callbackUrl,
     botTokenConfigured,
+    dbStats: db.getStats(),
     stats: {
       totalProducts,
       activeDiscounts,
@@ -967,6 +1191,8 @@ function renderAdmin(
       totalKeys: keys.length,
       totalSubscribers: subscribers.length,
       activeSubscribers,
+      expiringCount: expiringSubscribers.length,
+      expiredCount: expiredSubscribers.length,
       totalDebt,
       avgPrice,
     },
@@ -986,6 +1212,7 @@ app.set("views", path.join(ROOT, "views"));
 
 app.use(
   helmet({
+    referrerPolicy: { policy: "same-origin" },
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
@@ -1252,6 +1479,7 @@ function renderSubscriberProfile(req, res) {
   return res.render("subscriber", {
     title: `${subscriber.displayName} | ${res.locals.t.site_name}`,
     subscriber,
+    serviceLabelMap: getServiceLabelMap(),
   });
 }
 
@@ -1281,7 +1509,10 @@ app.get("/language/:code", (req, res) => {
     req.session.language = code;
   }
 
-  res.redirect(isSafeRedirectPath(req.get("Referrer"), req));
+  const requestedRedirect =
+    typeof req.query.redirect === "string" ? req.query.redirect : null;
+  const fallbackTarget = requestedRedirect || req.get("Referrer") || "/";
+  res.redirect(isSafeRedirectPath(fallbackTarget, req));
 });
 
 /* Auth Routes */
@@ -1298,8 +1529,12 @@ app.get("/admin/login", (req, res) => {
   const error = !discordConfigured
     ? "Discord OAuth is not configured in config/config.json."
     : OAUTH_ERRORS[errKey] || null;
+  const notice =
+    req.query.logged_out === "1"
+      ? "You have been signed out successfully."
+      : null;
 
-  res.render("login", { error });
+  res.render("login", { error, notice });
 });
 
 app.get("/auth/discord", loginLimiter, (req, res, next) => {
@@ -1376,12 +1611,12 @@ app.post("/auth/logout", (req, res, next) => {
     if (err) return next(err);
 
     if (!req.session) {
-      return res.redirect("/");
+      return res.redirect("/admin/login?logged_out=1");
     }
 
     req.session.destroy(() => {
       res.clearCookie("connect.sid");
-      res.redirect("/");
+      res.redirect("/admin/login?logged_out=1");
     });
   });
 });
@@ -1550,17 +1785,13 @@ app.post(
     try {
       const data = parseSubscriberInput(req.body);
 
-      // Auto-fetch Discord profile if displayName/username were left empty
-      if (!data.username && (!req.body.avatar || !req.body.avatar.trim())) {
-        const looked = await fetchDiscordUserProfile(data.discordId);
-        if (looked.ok) {
-          data.username = looked.username;
-          data.displayName =
-            data.displayName === data.discordId
-              ? looked.displayName
-              : data.displayName;
-          data.avatar = looked.avatar;
-        }
+      // Always fetch live profile from Discord automatically if bot token is configured
+      const looked = await fetchDiscordUserProfile(data.discordId);
+      if (looked.ok) {
+        data.username = looked.username;
+        data.displayName =
+          looked.displayName || looked.username || data.discordId;
+        data.avatar = looked.avatar;
       }
 
       const subscribers = getSubscribers();
@@ -1568,32 +1799,232 @@ app.post(
         (s) => s.discordId === data.discordId,
       );
       const nowIso = new Date().toISOString();
+      let savedSub;
 
       if (existingIdx !== -1) {
-        subscribers[existingIdx] = {
+        savedSub = normalizeSubscriber({
           ...subscribers[existingIdx],
           ...data,
+          lastExpiryDmFor: null,
           updatedAt: nowIso,
-        };
+        });
+        subscribers[existingIdx] = savedSub;
       } else {
-        subscribers.unshift({
+        savedSub = normalizeSubscriber({
           id: crypto.randomUUID(),
           ...data,
+          lastExpiryDmFor: null,
           createdAt: nowIso,
           updatedAt: nowIso,
         });
+        subscribers.unshift(savedSub);
       }
 
       saveSubscribers(subscribers);
-      return res.redirect("/admin?notice=notice_subscriber_added#subscribers");
+
+      let noticeKey = "notice_subscriber_added";
+      if (req.body.sendDm === "on" && savedSub) {
+        const dmResult = await sendDiscordDM(
+          savedSub.discordId,
+          buildSubscriptionEmbed(savedSub, "new"),
+        );
+        if (!dmResult.ok) {
+          noticeKey = "notice_dm_failed";
+        }
+      }
+
+      return res.redirect(`/admin?notice=${noticeKey}#subscriptions`);
     } catch (error) {
       return renderAdmin(res, {
         status: 400,
         error: error.message,
-        activeSection: "subscribers",
+        activeSection: "add-subscriber",
         adminRecord: req.adminRecord,
       });
     }
+  },
+);
+
+app.post(
+  "/admin/subscribers/:id/renew",
+  isAdmin,
+  requireAdminPermission("subscribers"),
+  async (req, res) => {
+    const subscribers = getSubscribers();
+    const index = subscribers.findIndex(
+      (s) => String(s.id) === String(req.params.id),
+    );
+
+    if (index === -1) {
+      return renderAdmin(res, {
+        status: 404,
+        error: res.locals.t.subscriber_not_found,
+        activeSection: "subscriptions",
+        adminRecord: req.adminRecord,
+      });
+    }
+
+    try {
+      const sub = subscribers[index];
+      const days = Number(req.body.durationKey || 30);
+      if (!Number.isFinite(days) || days < 1 || days > 3650) {
+        throw new Error("Invalid renewal duration.");
+      }
+
+      const nowMs = Date.now();
+      const currentEndMs = Date.parse(sub.expiresAt);
+      const baseMs = currentEndMs > nowMs ? currentEndMs : nowMs;
+      const newExpiresAt = new Date(
+        baseMs + days * 24 * 60 * 60 * 1000,
+      ).toISOString();
+
+      const addPrice = Number(req.body.addPrice || 0);
+      const addPaid = Number(req.body.addPaid || 0);
+      const totalPrice =
+        Number.isFinite(addPrice) && addPrice > 0
+          ? sub.totalPrice + addPrice
+          : sub.totalPrice;
+      const paidAmount =
+        Number.isFinite(addPaid) && addPaid > 0
+          ? sub.paidAmount + addPaid
+          : sub.paidAmount;
+
+      const updated = normalizeSubscriber({
+        ...sub,
+        expiresAt: newExpiresAt,
+        durationKey: String(days),
+        totalPrice,
+        paidAmount,
+        paused: false,
+        lastExpiryDmFor: null,
+        updatedAt: new Date().toISOString(),
+      });
+
+      subscribers[index] = updated;
+      saveSubscribers(subscribers);
+
+      let noticeKey = "notice_subscriber_renewed";
+      if (req.body.sendDm === "on") {
+        const dmResult = await sendDiscordDM(
+          updated.discordId,
+          buildSubscriptionEmbed(updated, "renewed"),
+        );
+        if (!dmResult.ok) {
+          noticeKey = "notice_dm_failed";
+        }
+      }
+
+      return res.redirect(`/admin?notice=${noticeKey}#subscriptions`);
+    } catch (error) {
+      return renderAdmin(res, {
+        status: 400,
+        error: error.message,
+        activeSection: "subscriptions",
+        adminRecord: req.adminRecord,
+      });
+    }
+  },
+);
+
+app.post(
+  "/admin/subscribers/:id/remind",
+  isAdmin,
+  requireAdminPermission("subscribers"),
+  async (req, res) => {
+    const sub = getSubscribers().find(
+      (s) => String(s.id) === String(req.params.id),
+    );
+    if (!sub) {
+      return renderAdmin(res, {
+        status: 404,
+        error: res.locals.t.subscriber_not_found,
+        activeSection: "subscriptions",
+        adminRecord: req.adminRecord,
+      });
+    }
+
+    const dmType =
+      sub.status === "expired"
+        ? "expired"
+        : sub.status === "expiring_soon"
+          ? "expiring_soon"
+          : "new";
+    const result = await sendDiscordDM(
+      sub.discordId,
+      buildSubscriptionEmbed(sub, dmType),
+    );
+    return res.redirect(
+      `/admin?notice=${result.ok ? "notice_reminder_sent" : "notice_dm_failed"}#subscriptions`,
+    );
+  },
+);
+
+/* Admin: Services Catalog & Pricing */
+
+app.post(
+  "/admin/services",
+  isAdmin,
+  requireAdminPermission("settings"),
+  (req, res) => {
+    const name = String(req.body.name || "")
+      .trim()
+      .slice(0, 80);
+    const rawId = String(req.body.id || name)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    const id = rawId || `svc_${crypto.randomBytes(3).toString("hex")}`;
+    const price = Number(req.body.price);
+    const currency = CURRENCIES.includes(req.body.currency)
+      ? req.body.currency
+      : "USD";
+    const enabled = req.body.enabled !== "off";
+
+    if (!name) {
+      return renderAdmin(res, {
+        status: 400,
+        error: "Service name is required.",
+        activeSection: "settings",
+        adminRecord: req.adminRecord,
+      });
+    }
+
+    if (!Number.isFinite(price) || price < 0) {
+      return renderAdmin(res, {
+        status: 400,
+        error: "Invalid service price.",
+        activeSection: "settings",
+        adminRecord: req.adminRecord,
+      });
+    }
+
+    const services = getServices();
+    const existingIdx = services.findIndex((s) => s.id === id);
+    const nextItem = {
+      id,
+      name,
+      price: Number(price.toFixed(2)),
+      currency,
+      enabled,
+    };
+
+    if (existingIdx !== -1) services[existingIdx] = nextItem;
+    else services.push(nextItem);
+
+    saveServices(services);
+    return res.redirect("/admin?notice=notice_service_saved#settings");
+  },
+);
+
+app.post(
+  "/admin/services/:id/delete",
+  isAdmin,
+  requireAdminPermission("settings"),
+  (req, res) => {
+    const targetId = String(req.params.id);
+    saveServices(getServices().filter((s) => s.id !== targetId));
+    return res.redirect("/admin?notice=notice_service_deleted#settings");
   },
 );
 
@@ -1620,6 +2051,21 @@ app.post(
       const oldSub = subscribers[index];
       const data = parseSubscriberInput(req.body, oldSub);
 
+      // Auto-refresh from Discord if Discord ID changed or explicitly requested
+      if (
+        data.discordId !== oldSub.discordId ||
+        req.body.refreshDiscord === "on" ||
+        !data.username
+      ) {
+        const looked = await fetchDiscordUserProfile(data.discordId);
+        if (looked.ok) {
+          data.username = looked.username;
+          data.displayName =
+            looked.displayName || looked.username || data.discordId;
+          data.avatar = looked.avatar;
+        }
+      }
+
       subscribers[index] = {
         ...oldSub,
         ...data,
@@ -1628,13 +2074,13 @@ app.post(
 
       saveSubscribers(subscribers);
       return res.redirect(
-        "/admin?notice=notice_subscriber_updated#subscribers",
+        "/admin?notice=notice_subscriber_updated#subscriptions",
       );
     } catch (error) {
       return renderAdmin(res, {
         status: 400,
         error: error.message,
-        activeSection: "subscribers",
+        activeSection: "subscriptions",
         adminRecord: req.adminRecord,
       });
     }
@@ -1648,7 +2094,7 @@ app.post(
   (req, res) => {
     const targetId = String(req.params.id);
     saveSubscribers(getSubscribers().filter((s) => String(s.id) !== targetId));
-    res.redirect("/admin?notice=notice_subscriber_deleted#subscribers");
+    res.redirect("/admin?notice=notice_subscriber_deleted#subscriptions");
   },
 );
 
@@ -1908,6 +2354,80 @@ app.post(
   },
 );
 
+/* Admin: Database Export / Backup / Import */
+
+const backupUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    if (ext !== ".json" && file.mimetype !== "application/json") {
+      return cb(new Error("Only JSON backup files are allowed."));
+    }
+    cb(null, true);
+  },
+});
+
+app.get(
+  "/admin/database/export",
+  isAdmin,
+  requireAdminPermission("settings"),
+  (req, res) => {
+    const currentConfig = getConfig();
+    const snapshot = db.exportSnapshot({
+      siteUrl: currentConfig.siteUrl,
+      defaultLanguage: currentConfig.defaultLanguage,
+    });
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="three-knights-backup-${stamp}.json"`,
+    );
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.send(JSON.stringify(snapshot, null, 2));
+  },
+);
+
+app.post(
+  "/admin/database/backup",
+  isAdmin,
+  requireAdminPermission("settings"),
+  (req, res) => {
+    db.createLocalBackup("manual");
+    return res.redirect("/admin?notice=notice_db_backup#settings");
+  },
+);
+
+app.post(
+  "/admin/database/import",
+  isAdmin,
+  requireAdminPermission("settings"),
+  backupUpload.single("backupFile"),
+  (req, res) => {
+    if (!req.file) {
+      return renderAdmin(res, {
+        status: 400,
+        error: "Please select a JSON backup file to import.",
+        activeSection: "settings",
+        adminRecord: req.adminRecord,
+      });
+    }
+
+    try {
+      const payload = JSON.parse(req.file.buffer.toString("utf8"));
+      db.importSnapshot(payload);
+      return res.redirect("/admin?notice=notice_db_imported#settings");
+    } catch (error) {
+      return renderAdmin(res, {
+        status: 400,
+        error: error.message || "Invalid backup JSON file.",
+        activeSection: "settings",
+        adminRecord: req.adminRecord,
+      });
+    }
+  },
+);
+
 /* Public API */
 
 app.get("/api/v1/meta", (req, res) => {
@@ -2096,4 +2616,6 @@ app.use((req, res) => {
 const port = Number(process.env.PORT) || Number(config.port) || 3000;
 app.listen(port, () => {
   console.log(`Three Knights running at http://localhost:${port}`);
+  // Check for expiring/expired subscriptions every 6 hours and send Discord DM reminders once per cycle
+  setInterval(checkExpiringSubscriptionsAndNotify, 6 * 60 * 60 * 1000).unref();
 });
